@@ -14,6 +14,9 @@ export type Screen = {
   draw(px: Pixels, now: number): void;
   /** Button i (0 = SW1) was pressed. */
   press(i: number, now: number): void;
+  /** The scroll story forces a face ("happy", "neutral", "sad", "sleep",
+   *  "dollar"), or null to go back to the screen's own life. */
+  story?(face: string | null): void;
 };
 
 /** Adafruit GFX drawBitmap: rows top to bottom, 8 pixels a byte, MSB left. */

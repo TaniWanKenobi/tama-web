@@ -1,16 +1,25 @@
 <!--
-  Shows another tamagotchi (tamas.ts) in place of the tutorial one.
-  The model is added as a child of the tutorial's PCB, centred on and sized to
-  the tutorial's case, so it follows the intro animation, the Blender camera,
-  the cursor look and the drag like the tutorial would. The tutorial's meshes
-  stay in the scene (the camera, the lights and the scroll story need them)
-  but don't draw and can't be clicked while this is shown. Its buttons are
-  pressed by moving each button group down (`pressDepth`).
-  Must be inside the Threlte <Canvas>.
+  Shows another tamagotchi (tamas.ts) in place of the tutorial one, with the
+  tutorial's whole scroll story: its parts come apart and back together, the
+  PCB shows alone, the buttons press, the face cycles and shows the dollar.
+
+  How: the model is built in parts by build_tama.py, one group per role
+  (`<id>-top`, `<id>-bottom`, `<id>-pcb`, one `<id>-screw-N` per screw, the
+  buttons `<id>-sw1`.., the screen `<id>-screen`). It is centred on and sized
+  to the tutorial's case with the intro posed at its first frame (everything
+  assembled), then each group is re-parented, keeping where it is, under the
+  tutorial node its role names (`entry.roles`; screws under the nearest
+  tutorial screw). From then on the intro animation moves it like that part.
+  Everything else follows too: the Blender camera, the look, the drag and
+  ScrollSolo (the "PCB only" stop hides the case groups with the case).
+
+  The tutorial's meshes stay in the scene but don't draw and can't be
+  clicked. Its switch shape keys (pressed by the clip or by clicks) push this
+  model's buttons down. Must be inside the Threlte <Canvas>.
 -->
 <script lang="ts">
   import { asset } from "$app/paths";
-  import { useTask } from "@threlte/core";
+  import { useTask, useThrelte } from "@threlte/core";
   import { useDraco, useGltf } from "@threlte/extras";
   import {
     Box3,
@@ -19,52 +28,83 @@
     Mesh,
     MeshBasicMaterial,
     Vector3,
+    type AnimationAction,
+    type AnimationMixer,
+    type Light,
     type Material,
+    type MeshStandardMaterial,
     type Object3D,
   } from "three";
-  import { PIVOT_NODE } from "./tama-nodes";
+  import { get, type Readable } from "svelte/store";
+  import { FPS } from "./sections";
+  import { PIVOT_NODE, SWITCH_NODES } from "./tama-nodes";
   import type { TamaEntry } from "./tamas";
   import { screenTexture } from "./tamas/screen";
   import { applyLook, lightRig, screenGlass } from "./tamas/look";
-  import { useThrelte } from "@threlte/core";
-  import type { Light } from "three";
   import { applyToon } from "./toon";
-  import type { MeshStandardMaterial } from "three";
 
   let {
     entry,
     host,
     buttons,
+    actions,
+    mixer,
+    storyFace = null,
   }: {
     entry: TamaEntry;
     /** The tutorial model (Tama.svelte's root group). */
     host: Object3D | undefined;
-    /** How far each button is pressed, 0..1. */
+    /** How far each button is pressed by clicks, 0..1 (for the screen). */
     buttons: number[];
+    /** The tutorial's clips and mixer (the intro is posed once, assembled). */
+    actions?: Readable<Partial<Record<string, AnimationAction>>>;
+    mixer?: AnimationMixer;
+    /** A face the scroll story forces (the mood cycle, the dollar), or null. */
+    storyFace?: string | null;
   } = $props();
 
   /** The tutorial parts whose extent the new model is fitted to. */
   const FIT_NODES = ["TopCase", "BottomCase"];
+  /** The intro frame where the tutorial is assembled (the landing). */
+  const ASSEMBLED_FRAME = 1;
+  /** Default: which tutorial node each role rides on. */
+  const ROLES: Record<string, string> = {
+    top: "TopCase",
+    bottom: "BottomCase",
+    pcb: "PCB",
+    screen: "TamaFace",
+  };
+  const SCREW_PREFIX = "Hex_socket_head_cap_screw"; // three.js turns spaces into _
 
   // Scene.svelte re-creates this component ({#key}) when the entry changes.
   // svelte-ignore state_referenced_locally
   const gltf = useGltf(asset(entry.model!), { dracoLoader: useDraco() });
 
+  const { scene, camera } = useThrelte();
   const hidden = new MeshBasicMaterial({ visible: false });
   const noRaycast = () => {};
 
-  $effect(() => {
-    const loaded = $gltf;
-    const pcb = host?.getObjectByName(PIVOT_NODE);
-    if (!loaded || !host || !pcb) return;
+  // ---- Set-up, once the model, the tutorial and its intro are all there ----
+  let cleanup: (() => void) | undefined;
+  let ready = false;
 
+  function setUp(model: Object3D, host: Object3D, intro: AnimationAction) {
+    const pcb = host.getObjectByName(PIVOT_NODE)!;
+    const undo: (() => void)[] = [];
+
+    // 1. Pose the tutorial assembled (ScrollAnimation re-poses it next frame).
+    const time = intro.time;
+    const weight = intro.getEffectiveWeight();
+    intro.play();
+    intro.setEffectiveWeight(1);
+    intro.time = ASSEMBLED_FRAME / FPS;
+    mixer!.update(0);
+    host.updateMatrixWorld(true);
+
+    // 2. Centre and size it on the tutorial's case, under the PCB.
     const root = new Group();
     root.name = `${entry.id}-root`;
-    const model = loaded.scene.clone(true);
     root.add(model);
-
-    // The tutorial case's extent, in the PCB's own space.
-    host.updateMatrixWorld(true);
     const toPcb = new Matrix4().copy(pcb.matrixWorld).invert();
     const caseBox = new Box3();
     const partBox = new Box3();
@@ -81,44 +121,79 @@
     const ours = new Box3().setFromObject(model);
     const caseSize = caseBox.getSize(new Vector3());
     const ourSize = ours.getSize(new Vector3());
-    // Match the footprint (the two widest sides), keep the proportions.
     const fit =
-      Math.max(caseSize.x, caseSize.z) / Math.max(ourSize.x, ourSize.z);
-    root.scale.setScalar(fit * (entry.scale ?? 1));
+      (Math.max(caseSize.x, caseSize.z) / Math.max(ourSize.x, ourSize.z)) *
+      (entry.scale ?? 1);
+    root.scale.setScalar(fit);
     root.rotation.y = entry.yaw ?? 0;
     caseBox.getCenter(root.position);
     pcb.add(root);
+    root.updateMatrixWorld(true);
 
-    // Hide the tutorial: swap its materials for an invisible one (the face
-    // animation and ScrollSolo toggle `visible`, so that can't be used) and
-    // make it unclickable.
-    const restore: (() => void)[] = [];
+    // 3. Ride on the tutorial's parts: re-parent each group, keeping its
+    //    place, under the node its role names.
+    const roles = { ...ROLES, ...entry.roles };
+    const screws: Object3D[] = [];
+    host.traverse((o) => {
+      if (o.name.startsWith(SCREW_PREFIX)) screws.push(o);
+    });
+    const centre = new Vector3();
+    const other = new Vector3();
+    const ours_: Object3D[] = [];
+    for (const group of [...model.children]) {
+      const role = group.name.slice(entry.id.length + 1).replace(/-\d+$/, "");
+      let target: Object3D | undefined;
+      if (role === "screw" && screws.length) {
+        new Box3().setFromObject(group).getCenter(centre);
+        target = screws.reduce((best, s) =>
+          s.getWorldPosition(other).distanceTo(centre) <
+          best.getWorldPosition(new Vector3()).distanceTo(centre)
+            ? s
+            : best,
+        );
+      } else if (/^sw\d+$/.test(role)) {
+        target = host.getObjectByName(roles.pcb);
+      } else {
+        target = host.getObjectByName(roles[role] ?? roles.pcb);
+      }
+      if (target) target.attach(group);
+      ours_.push(group);
+    }
+    undo.push(() => {
+      for (const g of ours_) g.removeFromParent();
+      root.removeFromParent();
+    });
+    const isOurs = (o: Object3D) => {
+      for (let p: Object3D | null = o; p; p = p.parent)
+        if (ours_.includes(p) || p === root) return true;
+      return false;
+    };
+
+    // Back to wherever the scroll story had it.
+    intro.time = time;
+    intro.setEffectiveWeight(weight);
+    mixer!.update(0);
+
+    // 4. Hide the tutorial: invisible material (the face clips and ScrollSolo
+    //    toggle `visible`, so that can't be used), not clickable.
     host.traverse((o) => {
       const mesh = o as Mesh;
-      if (!mesh.isMesh) return;
-      for (let p: Object3D | null = mesh; p; p = p.parent)
-        if (p === root) return;
+      if (!mesh.isMesh || isOurs(mesh)) return;
       const material = mesh.material as Material;
       const raycast = mesh.raycast;
       mesh.material = hidden;
       mesh.raycast = noRaycast;
-      restore.push(() => {
+      undo.push(() => {
         mesh.material = material;
         mesh.raycast = raycast;
       });
     });
 
-    // Two looks to compare (?look=toon or ?look=studio, default studio):
-    // - toon: the tutorial's flat toon shading (toon.ts) and its own lights;
-    // - studio: physical materials (printed plastic, polished metal) and a
-    //   studio light rig that turns with the camera (tamas/look.ts), with the
-    //   tutorial's lights dimmed so the rig sets the mood.
+    // 5. The look (?look=toon to compare with the tutorial's flat shading).
     const look =
       new URLSearchParams(location.search).get("look") === "toon"
         ? "toon"
         : "studio";
-    let disposeLook = () => {};
-    const dimmed: [Light, number][] = [];
     if (look === "toon") {
       const plastic: Record<string, Material> = {};
       model.traverse((o) => {
@@ -130,22 +205,34 @@
       });
       applyToon(plastic);
     } else {
-      disposeLook = applyLook(model, scene.environment);
-      const radius = ours.getSize(new Vector3()).length() * 0.5 * fit;
-      const worldScale = pcb.getWorldScale(new Vector3()).x;
-      rig = lightRig(radius * worldScale);
+      // Physical materials and a studio light rig that turns with the
+      // camera (tamas/look.ts); the tutorial's own lights are dimmed.
+      undo.push(applyLook(model, scene.environment));
+      for (const g of ours_)
+        g.traverse((o) => {
+          if ((o as Mesh).isMesh && !model.getObjectById(o.id))
+            applyLook(o, scene.environment);
+        });
+      const radius = ourSize.length() * 0.5 * fit;
+      rig = lightRig(radius * pcb.getWorldScale(new Vector3()).x);
       scene.add(rig);
       host.traverse((o) => {
         const light = o as Light;
-        if (light.isLight) {
-          dimmed.push([light, light.intensity]);
-          light.intensity *= 0.25;
-        }
+        if (!light.isLight) return;
+        const intensity = light.intensity;
+        light.intensity *= 0.25;
+        undo.push(() => (light.intensity = intensity));
+      });
+      undo.push(() => {
+        rig?.removeFromParent();
+        rig = undefined;
       });
     }
 
-    // The screen: its own drawing, unlit (it glows) and not tone mapped.
-    const quad = model.getObjectByName(`${entry.id}-screen`) as Mesh | undefined;
+    // 6. The screen: its own drawing on the quad.
+    const quad = ours_.find((g) => g.name === `${entry.id}-screen`) as
+      | Mesh
+      | undefined;
     let disposed = false;
     if (quad && entry.screen)
       entry.screen().then(({ createScreen }) => {
@@ -156,55 +243,92 @@
             ? new MeshBasicMaterial({ map: run.texture, toneMapped: false })
             : screenGlass(run.texture, scene.environment);
         screen = run;
-        screenApi = run.screen;
       });
-
-    switchGroups = (entry.switches ?? []).map(
-      (name) => model.getObjectByName(name) ?? null,
-    );
-    rest = switchGroups.map((g) => g?.position.y ?? 0);
-
-    return () => {
+    undo.push(() => {
       disposed = true;
-      disposeLook();
-      if (rig) scene.remove(rig);
-      rig = undefined;
-      for (const [light, intensity] of dimmed) light.intensity = intensity;
       screen?.texture.dispose();
       screen = undefined;
-      screenApi = undefined;
-      pcb.remove(root);
-      for (const r of restore) r();
-      switchGroups = [];
-    };
-  });
+    });
 
-  const { scene, camera } = useThrelte();
+    // 7. Buttons: pressed as far as the tutorial's switch at the same index.
+    switchGroups = ours_.filter((g) => /-sw\d+$/.test(g.name));
+    switchGroups.sort((a, b) => a.name.localeCompare(b.name));
+    rest = switchGroups.map((g) => g.position.clone());
+    // "Down" = the model's -Y by `pressDepth` (model units), expressed in
+    // each button's new parent space.
+    const depth = entry.pressDepth ?? 0.0015;
+    const top = model.localToWorld(new Vector3(0, 0, 0));
+    const bottom = model.localToWorld(new Vector3(0, -depth, 0));
+    pressDir = switchGroups.map((g) =>
+      g.parent!.worldToLocal(bottom.clone()).sub(g.parent!.worldToLocal(top.clone())),
+    );
+    tutorialSwitches = SWITCH_NODES.map((name) => {
+      const meshes: Mesh[] = [];
+      host.getObjectByName(name)?.traverse((o) => {
+        if ((o as Mesh).morphTargetInfluences) meshes.push(o as Mesh);
+      });
+      return meshes;
+    });
+
+    cleanup = () => {
+      for (const u of undo.reverse()) u();
+      switchGroups = [];
+      tutorialSwitches = [];
+    };
+  }
+
+  $effect(() => () => cleanup?.());
+
+  // ---- Every frame ----
   let rig: Group | undefined;
-  const centre = new Vector3();
-  let switchGroups: (Object3D | null)[] = [];
-  let rest: number[] = [];
   let screen: ReturnType<typeof screenTexture> | undefined;
-  let screenApi: ReturnType<typeof screenTexture>["screen"] | undefined;
+  let switchGroups: Object3D[] = [];
+  let rest: Vector3[] = [];
+  let pressDir: Vector3[] = [];
+  let tutorialSwitches: Mesh[][] = [];
   let wasDown: boolean[] = [];
+  let lastStoryFace: string | null = null;
+  const where = new Vector3();
+
   useTask(() => {
+    if (!ready) {
+      const loaded = get(gltf);
+      const intro = actions && get(actions).intro;
+      if (!loaded || !host || !intro || !mixer) return;
+      if (!host.getObjectByName(PIVOT_NODE)) return;
+      ready = true;
+      setUp(loaded.scene.clone(true), host, intro);
+    }
     const now = performance.now();
-    // A button going down is a press for the screen.
+
+    // Clicks are presses for the screen; the story's faces override it.
     buttons.forEach((b, i) => {
       const down = b > 0.5;
-      if (down && !wasDown[i]) screenApi?.press(i, now);
+      if (down && !wasDown[i]) screen?.screen.press(i, now);
       wasDown[i] = down;
     });
+    if (storyFace !== lastStoryFace) {
+      lastStoryFace = storyFace;
+      screen?.screen.story?.(storyFace);
+    }
     screen?.update(now);
-    // The light rig sits on the model and turns with the camera.
-    const root = host?.getObjectByName(`${entry.id}-root`);
-    if (rig && root) {
-      rig.position.copy(root.getWorldPosition(centre));
+
+    // Buttons follow the tutorial's switches (clip + clicks).
+    switchGroups.forEach((g, i) => {
+      const w = Math.max(
+        0,
+        ...(tutorialSwitches[i] ?? []).map(
+          (m) => m.morphTargetInfluences![0] ?? 0,
+        ),
+      );
+      g.position.copy(rest[i]).addScaledVector(pressDir[i], w);
+    });
+
+    // The light rig sits on the PCB and turns with the camera.
+    const pcb = host?.getObjectByName(PIVOT_NODE);
+    if (rig && pcb) {
+      rig.position.copy(pcb.getWorldPosition(where));
       rig.quaternion.copy(camera.current.quaternion);
     }
-    const depth = entry.pressDepth ?? 0.0015;
-    switchGroups.forEach((g, i) => {
-      if (g) g.position.y = rest[i] - (buttons[i] ?? 0) * depth;
-    });
   });
 </script>

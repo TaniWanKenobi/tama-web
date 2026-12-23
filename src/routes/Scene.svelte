@@ -88,6 +88,11 @@
         : face,
   );
 
+  // The face the scroll story forces (mood cycle, dollar), for ExtraTama.
+  const storyFaceOverride = $derived(
+    within(storyFrame, DOLLAR_FRAMES) || cycling ? shownFace : null,
+  );
+
   // Clicking a switch presses it, and on release shows a random other face
   // from BUTTON_FACES.
   function onpress(i: number, down: boolean) {
@@ -151,7 +156,14 @@
 <ScrollCamera model={tamaRef} {turn} actions={tama?.actions} mixer={tama?.mixer} />
 {#if entry.model}
   {#key entry.id}
-    <ExtraTama {entry} host={tamaRef} {buttons} />
+    <ExtraTama
+      {entry}
+      host={tamaRef}
+      {buttons}
+      actions={tama?.actions}
+      mixer={tama?.mixer}
+      storyFace={storyFaceOverride}
+    />
   {/key}
 {/if}
 <TamaInteraction model={tamaRef} {turn} {onpress} {switchNodes} />

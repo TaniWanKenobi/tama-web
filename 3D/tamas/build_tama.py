@@ -6,8 +6,13 @@ No Blender needed: STEP part colours become the materials, then the config
   - drops parts hidden inside the case (`drop`, regexes on the part path),
   - restyles parts (`styles`: regex -> colour / metalness / roughness),
   - names the buttons (`buttons`: one regex per button, in SW1..SWn order).
-Everything that isn't a button is merged by material, so the browser draws
-a handful of meshes instead of hundreds. Then it's Draco-compressed with
+  - gives each part a role (`roles`: [regex, role] pairs, first match wins,
+    else `default_role`), which the site uses to tie the part to the matching
+    part of the tutorial model so it follows the intro animation (case lid,
+    bottom, PCB, screws...). Roles in `each_roles` (screws) keep one node per
+    part, so each can follow its own tutorial screw.
+Within a role, parts are merged by material, so the browser draws a handful
+of meshes instead of hundreds. Then it's Draco-compressed with
 gltf-transform (npx), which the site already decodes (useDraco).
 
 Run:  python 3D/tamas/build_tama.py 3D/tamas/leebyte.json
@@ -54,6 +59,9 @@ Z_UP_TO_Y_UP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]
 drop = [re.compile(r) for r in cfg.get("drop", [])]
 buttons = [re.compile(r) for r in cfg.get("buttons", [])]
 styles = [(re.compile(r), s) for r, s in cfg.get("styles", {}).items()]
+roles = [(re.compile(r), role) for r, role in cfg.get("roles", [])]
+each_roles = set(cfg.get("each_roles", []))
+default_role = cfg.get("default_role", "body")
 
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
@@ -78,7 +86,13 @@ for node in G.nodes_geometry:
         color = [int(color[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     skey = (tuple(color), style["metallic"], style["roughness"])
     btn = next((i for i, r in enumerate(buttons) if r.search(p)), None)
-    key = ("btn", btn) if btn is not None else ("mat",)
+    role = next((role for r, role in roles if r.search(p)), default_role)
+    if btn is not None:
+        key = ("btn", btn)
+    elif role in each_roles:
+        key = ("each", role, "/".join(p.split("/")[:2]))  # one node per part
+    else:
+        key = ("part", role)
     groups.setdefault(key, {}).setdefault(skey, []).append(g)
 
 open(os.path.join(here, cfg["id"] + ".parts.txt"), "w", encoding="utf-8").write("\n".join(sorted(report, key=lambda l: l.split(" | ")[3])))
@@ -91,11 +105,11 @@ def material(skey):
     return PBRMaterial(baseColorFactor=[*linear, color[3] / 255], metallicFactor=metallic,
                        roughnessFactor=roughness, doubleSided=False)
 
-# 2. Merge: one mesh per material for the body; one node per button.
+# 2. Merge: per group (a role, a single part, a button), one mesh per material.
 out_scene = trimesh.Scene()
 centre = None
 body = []
-for (kind, *rest), by_style in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1:] or (0,))):
+for (kind, *rest), by_style in sorted(groups.items(), key=lambda kv: tuple(map(str, kv[0]))):
     for i, (skey, meshes) in enumerate(by_style.items()):
         mesh = trimesh.util.concatenate(meshes)
         mesh.visual = trimesh.visual.TextureVisuals(material=material(skey))
@@ -104,18 +118,21 @@ for (kind, *rest), by_style in sorted(groups.items(), key=lambda kv: (kv[0][0], 
 allpts = np.vstack([m.bounds for *_, m in body])
 lo, hi = allpts.min(0), allpts.max(0)
 centre = (lo + hi) / 2
+each_index = {}
 for kind, rest, i, mesh in body:
     mesh.apply_translation(-centre)  # model centred on the origin
     if kind == "btn":
-        # A group per button (what the site presses), one mesh per material.
-        parent = f"{cfg['id']}-sw{rest[0] + 1}"
-        if parent not in out_scene.graph.nodes:
-            out_scene.graph.update(frame_to=parent, frame_from=out_scene.graph.base_frame)
-        name = f"{parent}-{i}"
-        out_scene.add_geometry(mesh, node_name=name, geom_name=name, parent_node_name=parent)
+        parent = f"{cfg['id']}-sw{rest[0] + 1}"  # what the site presses
+    elif kind == "each":
+        role, part = rest
+        n = each_index.setdefault((role, part), len([k for k in each_index if k[0] == role]))
+        parent = f"{cfg['id']}-{role}-{n}"
     else:
-        name = f"{cfg['id']}-body-{i}"
-        out_scene.add_geometry(mesh, node_name=name, geom_name=name)
+        parent = f"{cfg['id']}-{rest[0]}"
+    if parent not in out_scene.graph.nodes:
+        out_scene.graph.update(frame_to=parent, frame_from=out_scene.graph.base_frame)
+    name = f"{parent}-{i}"
+    out_scene.add_geometry(mesh, node_name=name, geom_name=name, parent_node_name=parent)
 
 # 3. The screen: a quad just above the display's glass (`screen.part`), the
 #    size of its active area (`screen.size`, mm, centred + `screen.offset`),

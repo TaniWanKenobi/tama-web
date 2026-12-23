@@ -5,28 +5,11 @@
   "tol_linear": 0.08,
   "tol_angular": 0.4,
   "drop": [
-    "Header, Male",
-    "_copper",
-    "_silkscreen",
-    "_via",
-    "_pad",
-    "BOSS-EXTRUDE",
-    "Seeed Studio",
-    "/Shield$",
-    "U\\.FL",
-    "RES-TH",
-    "BUZ-TH",
-    "Standoff",
-    "Hex nut",
-    "/SOLID",
-    "/Part 1_2/",
-    "/Part 1_3/",
-    "tamagotchi 2_PCB",
     "x 6_7$",
-    "PspJoystick v6(_[124])?$",
-    "PspJoystick v6_6",
-    "/Button \\(1\\)",
-    "/Part 1/Part 1_15$|/Part 1_1/Part 1_1_14$|/Part 1_4/Part 1_4_11$"
+    "/Part 1_2/",
+    "/Part 1/Part 1_15$|/Part 1_1/Part 1_1_14$|/Part 1_4/Part 1_4_11$",
+    "_via_",
+    "Header, Male"
   ],
   "buttons": [
     "/Part 1_4/",
@@ -70,6 +53,19 @@
     "OLED.*_(6|3)$": {
       "color": "#202226",
       "roughness": 0.4
+    },
+    "tamagotchi 2_PCB": {
+      "color": "#1d4d36",
+      "roughness": 0.45
+    },
+    "_copper": {
+      "color": "#c9a25a",
+      "metallic": 1.0,
+      "roughness": 0.35
+    },
+    "_silkscreen": {
+      "color": "#f2f2ee",
+      "roughness": 0.6
     }
   },
   "screen": {
@@ -82,5 +78,23 @@
       0,
       0
     ]
-  }
+  },
+  "roles": [
+    [
+      "/Part 1_5/",
+      "top"
+    ],
+    [
+      "/Part 1_6/",
+      "bottom"
+    ],
+    [
+      "screw",
+      "screw"
+    ]
+  ],
+  "each_roles": [
+    "screw"
+  ],
+  "default_role": "pcb"
 }

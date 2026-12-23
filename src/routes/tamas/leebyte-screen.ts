@@ -37,8 +37,45 @@ const FRAME_MS = 400;
 /** Stats drop by one point every this many ms. */
 const DECAY_MS = 2500;
 
+/** A 32x32 dollar sign for the scroll story's funding stop (LEE-BYTE's
+ *  firmware has none), in the same 1-bit format as the sprites. */
+const DOLLAR = (() => {
+  const rows = [
+    "................................",
+    "...............##...............",
+    "...............##...............",
+    "..........############..........",
+    "........################........",
+    ".......#####..##....#####.......",
+    "......####....##......###.......",
+    "......####....##................",
+    "......####....##................",
+    ".......#####..##................",
+    "........##########..............",
+    "..........############..........",
+    "..............##########........",
+    "...............##..######.......",
+    "...............##....#####......",
+    "...............##.....####......",
+    "......###......##.....####......",
+    ".......#####...##...#####.......",
+    "........################........",
+    "..........############..........",
+    "...............##...............",
+    "...............##...............",
+  ];
+  const data = new Uint8Array(128);
+  rows.forEach((row, j) =>
+    [...row].forEach((c, i) => {
+      if (c === "#") data[(j + 5) * 4 + (i >> 3)] |= 0x80 >> (i & 7);
+    }),
+  );
+  return data;
+})();
+
 export function createScreen(): Screen {
   const stats = { hunger: 70, happiness: 70, energy: 70 };
+  let forced: Uint8Array | null = null;
   let action: { anim: Anim; until: number; start: number } | null = null;
   let lastDecay = 0;
   let nextWander = 4000;
@@ -49,6 +86,16 @@ export function createScreen(): Screen {
   }
 
   return {
+    story(face) {
+      forced =
+        face === "dollar" ? DOLLAR
+        : face === "happy" ? MOODS.happy
+        : face === "sad" ? MOODS.sad
+        : face === "sleep" ? MOODS.sleep
+        : face === "neutral" ? MOODS.neutral
+        : null;
+    },
+
     press(i, now) {
       if (i === 0) {
         start("eat", FRAME_MS * 6, now);
@@ -79,7 +126,9 @@ export function createScreen(): Screen {
 
       // The bunny on the right.
       let image: Uint8Array;
-      if (action) {
+      if (forced) {
+        image = forced;
+      } else if (action) {
         const f = ANIMS[action.anim];
         image = f[Math.floor((now - action.start) / FRAME_MS) % f.length];
       } else {
