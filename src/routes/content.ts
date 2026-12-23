@@ -45,7 +45,7 @@ export const STEPS: Step[] = [
   {
     id: "funding",
     title: "Get funded",
-    body: "Filler text: share what you built and get the parts funded.",
+    body: "Ship your design with a journal of how you made it. Once it's approved, we send you up to $50 for the PCB and parts.",
   },
 ];
 
@@ -114,22 +114,22 @@ export const GALLERY: Build[] = [
 export const FAQ: { question: string; answer: string }[] = [
   {
     question: "Do I need to know electronics?",
-    answer: "Filler text: no, each step explains what you need as you go.",
+    answer:
+      "No. The guides walk you through the PCB, the case and the firmware step by step, and you can ask for help in #tamagotchi on the Hack Club Slack.",
   },
   {
     question: "What does it cost?",
     answer:
-      "Filler text: lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+      "Nothing. The design tools are free, and once your design is approved Hack Club sends you up to $50 for the PCB and parts.",
   },
   {
     question: "Who can take part?",
-    answer:
-      "Filler text: sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    answer: "Anyone aged 13 to 18, anywhere in the world.",
   },
   {
     question: "How long does it take?",
     answer:
-      "Filler text: duis aute irure dolor in reprehenderit in voluptate velit esse.",
+      "It depends on how far you take it: the guide's author spent 20+ hours polishing the design. Journal as you go, because your journal is how we count your hours.",
   },
 ];
 

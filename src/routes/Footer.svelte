@@ -22,6 +22,7 @@
         ["branding", "https://hackclub.com/brand/"],
         ["donate", "https://hackclub.com/philanthropy/"],
         ["privacy and terms", "https://hackclub.com/privacy-and-terms"],
+        ["security", "https://security.hackclub.com"],
       ],
     },
   ];

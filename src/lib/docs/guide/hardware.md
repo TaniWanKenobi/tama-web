@@ -217,7 +217,7 @@ Now, press this and open the PCB viewer:
 
 ## Creating the PCB
 
-**The maximum size of your PCB should be 100mm²!**
+**Your PCB can be at most 100 × 100 mm!**
 
 You should see something like this:
 
@@ -524,7 +524,7 @@ Finally, edit your README to include the submission requirements:
 
 **A BOM (Bill of Materials) in table format at the end of the README, with links.**
 
-> **NOTE:** ALL projects you make for Fallout must have a project photo in your README.
+> **NOTE:** Every project you submit must have a project photo in its README.
 
 ---
 
@@ -598,7 +598,7 @@ Finally, I used the section view tool to confirm that there is no overlapping:
 
 Now, my design is finished! I uploaded all necessary files to my GitHub repo.
 
-**Note: Design is an iterative process. I spent about 20+ hours manually adjusting everything to look as pretty as possible! But don't worry, #fallout is here to guide you! This is a normal process and you are not alone.**
+**Note: Design is an iterative process. I spent about 20+ hours manually adjusting everything to look as pretty as possible! But don't worry, #tamagotchi is here to guide you! This is a normal process and you are not alone.**
 
 I recommend **not** following the above 1:1; this was my process, and it will differ greatly from yours!
 
@@ -614,7 +614,7 @@ I also recommend checking my [Onshape](https://cad.onshape.com/documents/fa5791d
 >
 > The biggest thing I learned: if you're stuck on something that feels like it's eating hours with no end in sight, it's often faster to find a completely different approach than to keep pushing through. Flashing not working? Try a different method. Component not desoldering cleanly? Maybe there's a workaround that doesn't require removing it at all. The path forward usually exists, it just might not be the one you started on.
 >
-> You've got the whole Fallout community to ask for help :D
+> You've got the whole #tamagotchi community to ask for help :D
 
 Enjoy making :D!
 

@@ -54,6 +54,19 @@
   const BAND_SECONDS_PER_CARD = 7;
 </script>
 
+<svelte:head>
+  <title>Tamagotchi · Hack Club</title>
+  <meta
+    name="description"
+    content="Design your own tamagotchi: the PCB, the case and the firmware. Ship the design and Hack Club funds the parts to build it."
+  />
+  <meta property="og:title" content="Tamagotchi · Hack Club" />
+  <meta
+    property="og:description"
+    content="Design your own tamagotchi and get funding to build it."
+  />
+</svelte:head>
+
 <svelte:window bind:scrollY />
 
 <!-- Background first, so the (transparent) 3D canvas draws on top of it. -->
