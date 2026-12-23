@@ -54,3 +54,9 @@ npm run build
 You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+
+## Other tamagotchis
+
+Visitors can switch the 3D model between the tutorial's Tama and other people's tamagotchis (`src/routes/tamas.ts`), built from their STEP files by `3D/tamas/build_tama.py` (see `AGENTS.md`).
+
+- **LEE-BYTE** by [Sylvia3366](https://github.com/Sylvia3366/leebyte), used with her permission.

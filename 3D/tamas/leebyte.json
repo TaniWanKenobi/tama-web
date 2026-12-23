@@ -1,0 +1,74 @@
+{
+  "id": "leebyte",
+  "name": "LEE-BYTE",
+  "step_url": "https://raw.githubusercontent.com/Sylvia3366/leebyte/main/case/LEEBYTE-2.step",
+  "tol_linear": 0.08,
+  "tol_angular": 0.4,
+  "drop": [
+    "Header, Male",
+    "_copper",
+    "_silkscreen",
+    "_via",
+    "_pad",
+    "BOSS-EXTRUDE",
+    "Seeed Studio",
+    "/Shield$",
+    "U\\.FL",
+    "RES-TH",
+    "BUZ-TH",
+    "Standoff",
+    "Hex nut",
+    "/SOLID",
+    "/Part 1_2/",
+    "/Part 1_3/",
+    "tamagotchi 2_PCB",
+    "x 6_7$",
+    "PspJoystick v6(_[124])?$",
+    "PspJoystick v6_6",
+    "/Button \\(1\\)"
+  ],
+  "buttons": [
+    "/Part 1_4/",
+    "/Part 1/",
+    "/Part 1_1/"
+  ],
+  "styles": {
+    "/Part 1_6/Part 1_7": {
+      "color": "#f4efe6",
+      "roughness": 0.55
+    },
+    "/Part 1_5/Part 1_8": {
+      "color": "#f6a3bf",
+      "roughness": 0.5
+    },
+    "/Part 1_5/Part 1_5_9": {
+      "color": "#efe2b0",
+      "roughness": 0.5
+    },
+    "/Part 1_5/Part 1_5_11": {
+      "color": "#f6e9ec",
+      "roughness": 0.5
+    },
+    "/Part 1/Part 1_15$|/Part 1_1/Part 1_1_14$|/Part 1_4/Part 1_4_11$": {
+      "color": "#e9e4da",
+      "roughness": 0.45
+    },
+    "/Part 1/Part 1_13$|/Part 1_1/Part 1_12$|/Part 1_4/Part 1_9$": {
+      "color": "#f4efe6",
+      "roughness": 0.45
+    },
+    "screw": {
+      "color": "#c9cdd2",
+      "metallic": 1.0,
+      "roughness": 0.35
+    },
+    "OLED.*_(6|3|4)$": {
+      "color": "#e0b020",
+      "roughness": 0.35
+    },
+    "PspJoystick v6_[357]": {
+      "color": "#1c1c1e",
+      "roughness": 0.7
+    }
+  }
+}

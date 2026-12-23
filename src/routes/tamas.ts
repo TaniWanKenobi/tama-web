@@ -1,0 +1,43 @@
+/** The tamagotchis the page can show. The first is the default.
+ *
+ *  `tutorial` is the guided project's own model (tama.glb, Tama.svelte), with
+ *  the scroll story's intro animation. Every other entry is a plain model built
+ *  from its STEP file by 3D/tamas/build_tama.py (config: 3D/tamas/<id>.json)
+ *  and shown by ExtraTama.svelte in the tutorial's place: it rides on the
+ *  tutorial's PCB, so it follows the intro, the camera and the interaction.
+ *  Adding one = a JSON config + `python 3D/tamas/build_tama.py` + an entry here.
+ */
+import type { asset } from "$app/paths";
+
+export type TamaEntry = {
+  id: string;
+  /** Shown in the switcher. */
+  name: string;
+  /** Whose design it is, linked in the switcher. */
+  credit?: { name: string; url: string };
+  /** Built model in static/ (omit for the tutorial). */
+  model?: Parameters<typeof asset>[0];
+  /** The button groups in the model, SW1..SWn (build_tama.py names them
+   *  `<id>-sw1`, ...). Clicking one presses it. */
+  switches?: string[];
+  /** How far a button goes down when pressed, in model units (m). */
+  pressDepth?: number;
+  /** Extra turn of the model around its up axis (radians), if it faces the
+   *  wrong way once placed. */
+  yaw?: number;
+  /** Size relative to the tutorial's case (1 = same footprint). */
+  scale?: number;
+};
+
+export const TAMAS: TamaEntry[] = [
+  { id: "tutorial", name: "Tama" },
+  {
+    id: "leebyte",
+    name: "LEE-BYTE",
+    credit: { name: "Sylvia3366", url: "https://github.com/Sylvia3366/leebyte" },
+    model: "tamas/leebyte.glb",
+    switches: ["leebyte-sw1", "leebyte-sw2", "leebyte-sw3"],
+    pressDepth: 0.0025,
+    scale: 0.9,
+  },
+];

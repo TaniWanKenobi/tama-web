@@ -9,6 +9,10 @@
   } from "three";
   import { color } from "three/tsl";
   import Tama from "./Tama.svelte";
+  import ExtraTama from "./ExtraTama.svelte";
+  import { TAMAS } from "./tamas";
+  import { tamaChoice } from "./tama-choice.svelte";
+  import { SWITCH_NODES } from "./tama-nodes";
   import ScrollAnimation from "./ScrollAnimation.svelte";
   import ScrollCamera from "./ScrollCamera.svelte";
   import ScrollSolo from "./ScrollSolo.svelte";
@@ -29,6 +33,13 @@
 
   let face = $state<"happy" | "neutral" | "sad" | "sleep" | "dollar">("happy");
   let buttons = $state<[number, number, number]>([0, 0, 0]);
+
+  // Which tamagotchi is shown (the switcher on the page, tamas.ts). Others
+  // than the tutorial are drawn by ExtraTama on top of the tutorial's PCB.
+  const entry = $derived(
+    TAMAS.find((t) => t.id === tamaChoice.id) ?? TAMAS[0],
+  );
+  const switchNodes = $derived(entry.switches ?? SWITCH_NODES);
   let lights = $state(true);
 
   // Debug keys: hold 1 / 2 / 3 to press SW1 / SW2 / SW3, F cycles the face,
@@ -138,6 +149,11 @@
   <ScrollAnimation actions={tama.actions} clip="intro" />
 {/if}
 <ScrollCamera model={tamaRef} {turn} actions={tama?.actions} mixer={tama?.mixer} />
-<TamaInteraction model={tamaRef} {turn} {onpress} />
+{#if entry.model}
+  {#key entry.id}
+    <ExtraTama {entry} host={tamaRef} {buttons} />
+  {/key}
+{/if}
+<TamaInteraction model={tamaRef} {turn} {onpress} {switchNodes} />
 <!-- Shows only one part around sections that ask for it (sections.ts `only`) -->
 <ScrollSolo model={tamaRef} />

@@ -47,11 +47,14 @@
     model,
     turn,
     onpress,
+    switchNodes = SWITCH_NODES,
   }: {
     model: Object3D | undefined;
     turn: Turn;
     /** A switch went down (`true`) or up (`false`). i = 0..2 for SW1..SW3. */
     onpress: (i: number, down: boolean) => void;
+    /** Names of the clickable switch nodes, SW1..SWn (the shown tamagotchi's). */
+    switchNodes?: string[];
   } = $props();
 
   const { camera, renderer, size } = useThrelte();
@@ -92,7 +95,7 @@
       .find((h) => shown(h.object));
     if (!hit) return null;
     for (let o: Object3D | null = hit.object; o; o = o.parent) {
-      const i = SWITCH_NODES.indexOf(o.name);
+      const i = switchNodes.indexOf(o.name);
       if (i >= 0) return { kind: "switch", i };
     }
     return { kind: "body" };

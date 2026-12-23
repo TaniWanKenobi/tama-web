@@ -1,0 +1,130 @@
+"""
+Build a web model (static/tamas/<id>.glb) for an extra tamagotchi from its
+STEP assembly, driven by one JSON config per tamagotchi (3D/tamas/<id>.json).
+
+No Blender needed: STEP part colours become the materials, then the config
+  - drops parts hidden inside the case (`drop`, regexes on the part path),
+  - restyles parts (`styles`: regex -> colour / metalness / roughness),
+  - names the buttons (`buttons`: one regex per button, in SW1..SWn order).
+Everything that isn't a button is merged by material, so the browser draws
+a handful of meshes instead of hundreds. Then it's Draco-compressed with
+gltf-transform (npx), which the site already decodes (useDraco).
+
+Run:  python 3D/tamas/build_tama.py 3D/tamas/leebyte.json
+      (pip install cascadio trimesh numpy; Node for npx)
+Prints a parts list (parts.txt beside the config) to write `drop` from.
+"""
+import json, os, re, subprocess, sys, tempfile
+import numpy as np
+import cascadio, trimesh
+from trimesh.visual.material import PBRMaterial
+
+cfg_path = sys.argv[1]
+cfg = json.load(open(cfg_path, encoding="utf-8"))
+here = os.path.dirname(os.path.abspath(cfg_path))
+repo = os.path.abspath(os.path.join(here, "..", ".."))
+# The STEP comes from the creator's repo (`step_url`), cached in .cache/.
+src = os.path.join(here, ".cache", cfg["id"] + ".step")
+if not os.path.exists(src):
+    import urllib.request
+    os.makedirs(os.path.dirname(src), exist_ok=True)
+    print("downloading", cfg["step_url"])
+    urllib.request.urlretrieve(cfg["step_url"], src)
+out = os.path.join(repo, "static", "tamas", cfg["id"] + ".glb")
+os.makedirs(os.path.dirname(out), exist_ok=True)
+tmp = tempfile.mkdtemp()
+
+# 1. STEP -> glTF with the STEP's colours (OpenCASCADE via cascadio).
+raw = os.path.join(tmp, "raw.glb")
+cascadio.step_to_glb(src, raw, tol_linear=cfg.get("tol_linear", 0.1),
+                     tol_angular=cfg.get("tol_angular", 0.5))
+scene = trimesh.load(raw)
+G = scene.graph
+
+def path_of(node):
+    parts = []
+    while node is not None and node != G.base_frame:
+        parts.append(node)
+        node = G.transforms.parents.get(node)
+    return "/".join(reversed(parts))
+
+# CAD is Z-up; glTF is Y-up: (x, y, z) -> (x, z, -y), as Blender exports.
+Z_UP_TO_Y_UP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float)
+
+drop = [re.compile(r) for r in cfg.get("drop", [])]
+buttons = [re.compile(r) for r in cfg.get("buttons", [])]
+styles = [(re.compile(r), s) for r, s in cfg.get("styles", {}).items()]
+
+groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
+report = []
+for node in G.nodes_geometry:
+    T, gname = G[node]
+    p = path_of(node)
+    g = scene.geometry[gname].copy()
+    g.apply_transform(Z_UP_TO_Y_UP @ T)
+    m = getattr(g.visual, "material", None)
+    rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
+    dropped = any(r.search(p) for r in drop)
+    report.append(f"{'DROP' if dropped else 'keep'} | {len(g.faces):6d} | {rgba} | {p}")
+    if dropped:
+        continue
+    style = {"color": rgba, "metallic": 0.0, "roughness": 0.6}
+    for r, s in styles:
+        if r.search(p):
+            style.update(s)
+            break
+    color = style["color"]
+    if isinstance(color, str):
+        color = [int(color[i:i + 2], 16) for i in (1, 3, 5)] + [255]
+    skey = (tuple(color), style["metallic"], style["roughness"])
+    btn = next((i for i, r in enumerate(buttons) if r.search(p)), None)
+    key = ("btn", btn) if btn is not None else ("mat",)
+    groups.setdefault(key, {}).setdefault(skey, []).append(g)
+
+open(os.path.join(here, cfg["id"] + ".parts.txt"), "w", encoding="utf-8").write("\n".join(sorted(report, key=lambda l: l.split(" | ")[3])))
+
+def material(skey):
+    color, metallic, roughness = skey
+    # STEP and config colours are sRGB; glTF's baseColorFactor is linear.
+    srgb = np.array(color[:3]) / 255
+    linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    return PBRMaterial(baseColorFactor=[*linear, color[3] / 255], metallicFactor=metallic,
+                       roughnessFactor=roughness, doubleSided=False)
+
+# 2. Merge: one mesh per material for the body; one node per button.
+out_scene = trimesh.Scene()
+centre = None
+body = []
+for (kind, *rest), by_style in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1:] or (0,))):
+    for i, (skey, meshes) in enumerate(by_style.items()):
+        mesh = trimesh.util.concatenate(meshes)
+        mesh.visual = trimesh.visual.TextureVisuals(material=material(skey))
+        body.append((kind, rest, i, mesh))
+
+allpts = np.vstack([m.bounds for *_, m in body])
+lo, hi = allpts.min(0), allpts.max(0)
+centre = (lo + hi) / 2
+for kind, rest, i, mesh in body:
+    mesh.apply_translation(-centre)  # model centred on the origin
+    if kind == "btn":
+        # A group per button (what the site presses), one mesh per material.
+        parent = f"{cfg['id']}-sw{rest[0] + 1}"
+        if parent not in out_scene.graph.nodes:
+            out_scene.graph.update(frame_to=parent, frame_from=out_scene.graph.base_frame)
+        name = f"{parent}-{i}"
+        out_scene.add_geometry(mesh, node_name=name, geom_name=name, parent_node_name=parent)
+    else:
+        name = f"{cfg['id']}-body-{i}"
+        out_scene.add_geometry(mesh, node_name=name, geom_name=name)
+
+mid = os.path.join(tmp, "merged.glb")
+out_scene.export(mid)
+faces = sum(len(m.faces) for *_, m in body)
+print(f"size {np.round((hi - lo) * 1000, 1)} mm, {faces} triangles, {len(body)} meshes")
+
+# 3. Weld + Draco (gltf-transform). Node names are kept.
+npx = "npx.cmd" if os.name == "nt" else "npx"
+subprocess.run([npx, "-y", "@gltf-transform/cli@4", "weld", mid, mid], check=True)
+subprocess.run([npx, "-y", "@gltf-transform/cli@4", "draco", mid, out,
+                "--quantize-position", "14"], check=True)
+print("wrote", os.path.relpath(out, repo), os.path.getsize(out), "bytes")

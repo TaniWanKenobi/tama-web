@@ -10,6 +10,9 @@
   import { scrollState, trackScroll } from "./scroll-state.svelte";
   import { softSnap } from "./soft-snap";
   import { FAQ, GALLERY, HERO, NAV, STEPS, SUBMIT_URL } from "./content";
+  import { TAMAS } from "./tamas";
+  import { chooseTama, tamaChoice } from "./tama-choice.svelte";
+  const chosen = $derived(TAMAS.find((t) => t.id === tamaChoice.id));
 
   // Coming back from the docs, the model loads (and is placed) again.
   loading.done = false;
@@ -77,6 +80,39 @@
   {/await}
 </div>
 
+
+{#snippet tamaSwitcher()}
+  <!-- Which tamagotchi the 3D scene shows (tamas.ts), with credit to its
+       designer. -->
+  <div class="pointer-events-auto flex items-center gap-3">
+    <div class="glass flex gap-1 rounded-full p-1" role="radiogroup" aria-label="Tamagotchi">
+      {#each TAMAS as t (t.id)}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={tamaChoice.id === t.id}
+          onclick={() => chooseTama(t.id)}
+          class="rounded-full px-4 py-0.5 text-xl transition-colors {tamaChoice.id === t.id
+            ? 'bg-accent text-white'
+            : 'text-neutral-300 hover:text-accent'}"
+        >
+          {t.name}
+        </button>
+      {/each}
+    </div>
+    <p class="text-lg whitespace-nowrap text-neutral-500">
+      {#if chosen?.credit}
+        by <a
+          href={chosen.credit.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline hover:text-accent">{chosen.credit.name}</a
+        >
+      {/if}
+    </p>
+  </div>
+{/snippet}
+
 <!-- Hack Club flag in the top left, the top bar in the top right: a link
      to each main section, and the docs in a bubble of their own. -->
 <TopBar
@@ -131,6 +167,7 @@
           {HERO.submit}
         </a>
       </div>
+      <div class="mt-6 flex md:hidden">{@render tamaSwitcher()}</div>
     </div>
     <!-- Hint under Tama. The column spans from the text to the screen's
          edge, so its middle is where Tama is centred (sections.ts
@@ -138,8 +175,11 @@
          about 50% + 31vh. Fades out as the page starts scrolling. Not on
          narrow screens: no room above the text. -->
     <div class="relative hidden flex-1 self-stretch md:-mr-16 md:block">
+      <div class="absolute top-[calc(50%+30vh)] left-1/2 -translate-x-1/2">
+        {@render tamaSwitcher()}
+      </div>
       <p
-        class="absolute top-[calc(50%+35vh)] left-1/2 -translate-x-1/2 text-xl whitespace-nowrap text-neutral-500 transition-opacity duration-200
+        class="absolute top-[calc(50%+38vh)] left-1/2 -translate-x-1/2 text-xl whitespace-nowrap text-neutral-500 transition-opacity duration-200
           {showHint ? 'opacity-100' : 'opacity-0'}"
         aria-hidden={showHint ? undefined : "true"}
       >
