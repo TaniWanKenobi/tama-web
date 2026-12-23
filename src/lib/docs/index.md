@@ -16,8 +16,8 @@ Anyone aged 13 to 18. You don't need to know electronics already: the guides exp
 
 ## Key dates
 
-- Submissions open: TBD
-- Last day to submit: TBD
+- Submissions open: January 1, 2027
+- Last day to submit: March 31, 2027
 
 ## Stuck?
 

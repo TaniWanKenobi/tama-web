@@ -142,16 +142,16 @@ Define the GPIOs at the top of your sketch:
 
 ```cpp
 // Buttons (traced from schematic)
-#define BTN1 0   // SW1 → MCU Pin 1 → GPIO0
-#define BTN2 1   // SW2 → MCU Pin 2 → GPIO1
-#define BTN3 2   // SW3 → MCU Pin 3 → GPIO2
+#define BTN1 D0   // SW1 (right button)
+#define BTN2 D1   // SW2 (middle button)
+#define BTN3 D2   // SW3 (left button)
 
-// I2C OLED (traced from schematic)
-#define SDA_PIN 22  // OLED SDA → MCU Pin 5 → GPIO22
-#define SCL_PIN 23  // OLED SCL → MCU Pin 6 → GPIO23
+// I2C OLED: the XIAO's default I2C pins, so Wire needs no setup
+#define SDA_PIN D4  // OLED SDA
+#define SCL_PIN D5  // OLED SCL
 
 // Buzzer (traced from schematic)
-#define BUZZER 20   // Buzzer signal → MCU Pin 10 → GPIO20
+#define BUZZER D10  // Buzzer signal (XIAO pin 11); other leg to GND
 ```
 
 Use the GPIO numbers from your schematic. If these `#define`s don't match your wiring, the firmware will compile but the hardware won't behave correctly.
@@ -173,10 +173,10 @@ Add the required includes and configure the display and pin constants.
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
-#define BTN_LEFT   D0
+#define BTN_RIGHT  D0
 #define BTN_MIDDLE D1
-#define BTN_RIGHT  D2
-#define BUZZER_PIN D3
+#define BTN_LEFT   D2
+#define BUZZER_PIN D10
 ```
 
 **Notes:**
@@ -192,7 +192,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 <details>
 <summary>What if my buttons are on different pins?</summary>
 
-<p>Check your KiCad schematic to see which GPIO pins your buttons are wired to. Then change <code>D0, D1, D2</code>, and <code>D3</code> to match. For example, if your left button is on pin D5, change the line to <code>#define BTN_LEFT D5</code>.</p>
+<p>Check your KiCad schematic to see which GPIO pins your buttons are wired to. Then change <code>D0, D1, D2</code>, and <code>D10</code> to match. For example, if your left button is on pin D5, change the line to <code>#define BTN_LEFT D5</code>.</p>
 
 </details>
 

@@ -125,6 +125,7 @@
       <p class="mt-4 max-w-md text-2xl text-neutral-300 md:text-3xl">
         {HERO.body}
       </p>
+      <p class="mt-2 text-xl text-neutral-400 md:text-2xl">{HERO.sponsor}</p>
       <div class="mt-8 flex flex-wrap gap-4">
         <!-- Opens the hardware guide in the docs. -->
         <a
