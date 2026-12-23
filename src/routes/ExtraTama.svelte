@@ -24,6 +24,12 @@
   } from "three";
   import { PIVOT_NODE } from "./tama-nodes";
   import type { TamaEntry } from "./tamas";
+  import { screenTexture } from "./tamas/screen";
+  import { applyLook, lightRig, screenGlass } from "./tamas/look";
+  import { useThrelte } from "@threlte/core";
+  import type { Light } from "three";
+  import { applyToon } from "./toon";
+  import type { MeshStandardMaterial } from "three";
 
   let {
     entry,
@@ -102,21 +108,100 @@
       });
     });
 
+    // Two looks to compare (?look=toon or ?look=studio, default studio):
+    // - toon: the tutorial's flat toon shading (toon.ts) and its own lights;
+    // - studio: physical materials (printed plastic, polished metal) and a
+    //   studio light rig that turns with the camera (tamas/look.ts), with the
+    //   tutorial's lights dimmed so the rig sets the mood.
+    const look =
+      new URLSearchParams(location.search).get("look") === "toon"
+        ? "toon"
+        : "studio";
+    let disposeLook = () => {};
+    const dimmed: [Light, number][] = [];
+    if (look === "toon") {
+      const plastic: Record<string, Material> = {};
+      model.traverse((o) => {
+        const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+        if (m?.isMeshStandardMaterial && m.metalness < 0.5) {
+          m.userData.toon = { size: 1, smooth: 0 };
+          plastic[m.uuid] = m;
+        }
+      });
+      applyToon(plastic);
+    } else {
+      disposeLook = applyLook(model, scene.environment);
+      const radius = ours.getSize(new Vector3()).length() * 0.5 * fit;
+      const worldScale = pcb.getWorldScale(new Vector3()).x;
+      rig = lightRig(radius * worldScale);
+      scene.add(rig);
+      host.traverse((o) => {
+        const light = o as Light;
+        if (light.isLight) {
+          dimmed.push([light, light.intensity]);
+          light.intensity *= 0.25;
+        }
+      });
+    }
+
+    // The screen: its own drawing, unlit (it glows) and not tone mapped.
+    const quad = model.getObjectByName(`${entry.id}-screen`) as Mesh | undefined;
+    let disposed = false;
+    if (quad && entry.screen)
+      entry.screen().then(({ createScreen }) => {
+        if (disposed) return;
+        const run = screenTexture(createScreen(), entry.screenColor);
+        quad.material =
+          look === "toon"
+            ? new MeshBasicMaterial({ map: run.texture, toneMapped: false })
+            : screenGlass(run.texture, scene.environment);
+        screen = run;
+        screenApi = run.screen;
+      });
+
     switchGroups = (entry.switches ?? []).map(
       (name) => model.getObjectByName(name) ?? null,
     );
     rest = switchGroups.map((g) => g?.position.y ?? 0);
 
     return () => {
+      disposed = true;
+      disposeLook();
+      if (rig) scene.remove(rig);
+      rig = undefined;
+      for (const [light, intensity] of dimmed) light.intensity = intensity;
+      screen?.texture.dispose();
+      screen = undefined;
+      screenApi = undefined;
       pcb.remove(root);
       for (const r of restore) r();
       switchGroups = [];
     };
   });
 
+  const { scene, camera } = useThrelte();
+  let rig: Group | undefined;
+  const centre = new Vector3();
   let switchGroups: (Object3D | null)[] = [];
   let rest: number[] = [];
+  let screen: ReturnType<typeof screenTexture> | undefined;
+  let screenApi: ReturnType<typeof screenTexture>["screen"] | undefined;
+  let wasDown: boolean[] = [];
   useTask(() => {
+    const now = performance.now();
+    // A button going down is a press for the screen.
+    buttons.forEach((b, i) => {
+      const down = b > 0.5;
+      if (down && !wasDown[i]) screenApi?.press(i, now);
+      wasDown[i] = down;
+    });
+    screen?.update(now);
+    // The light rig sits on the model and turns with the camera.
+    const root = host?.getObjectByName(`${entry.id}-root`);
+    if (rig && root) {
+      rig.position.copy(root.getWorldPosition(centre));
+      rig.quaternion.copy(camera.current.quaternion);
+    }
     const depth = entry.pressDepth ?? 0.0015;
     switchGroups.forEach((g, i) => {
       if (g) g.position.y = rest[i] - (buttons[i] ?? 0) * depth;

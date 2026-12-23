@@ -25,7 +25,8 @@
     "x 6_7$",
     "PspJoystick v6(_[124])?$",
     "PspJoystick v6_6",
-    "/Button \\(1\\)"
+    "/Button \\(1\\)",
+    "/Part 1/Part 1_15$|/Part 1_1/Part 1_1_14$|/Part 1_4/Part 1_4_11$"
   ],
   "buttons": [
     "/Part 1_4/",
@@ -49,10 +50,6 @@
       "color": "#f6e9ec",
       "roughness": 0.5
     },
-    "/Part 1/Part 1_15$|/Part 1_1/Part 1_1_14$|/Part 1_4/Part 1_4_11$": {
-      "color": "#e9e4da",
-      "roughness": 0.45
-    },
     "/Part 1/Part 1_13$|/Part 1_1/Part 1_12$|/Part 1_4/Part 1_9$": {
       "color": "#f4efe6",
       "roughness": 0.45
@@ -62,13 +59,28 @@
       "metallic": 1.0,
       "roughness": 0.35
     },
-    "OLED.*_(6|3|4)$": {
-      "color": "#e0b020",
-      "roughness": 0.35
-    },
     "PspJoystick v6_[357]": {
       "color": "#1c1c1e",
       "roughness": 0.7
+    },
+    "OLED.*_4$": {
+      "color": "#07080a",
+      "roughness": 0.15
+    },
+    "OLED.*_(6|3)$": {
+      "color": "#202226",
+      "roughness": 0.4
     }
+  },
+  "screen": {
+    "part": "OLED.*_4$",
+    "size": [
+      21.74,
+      10.86
+    ],
+    "offset": [
+      0,
+      0
+    ]
   }
 }

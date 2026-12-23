@@ -8,6 +8,7 @@
  *  Adding one = a JSON config + `python 3D/tamas/build_tama.py` + an entry here.
  */
 import type { asset } from "$app/paths";
+import type { Screen } from "./tamas/screen";
 
 export type TamaEntry = {
   id: string;
@@ -27,6 +28,13 @@ export type TamaEntry = {
   yaw?: number;
   /** Size relative to the tutorial's case (1 = same footprint). */
   scale?: number;
+  /** Its screen, drawn on the model's `<id>-screen` quad (loaded on demand). */
+  screen?: () => Promise<{ createScreen: () => Screen }>;
+  /** Pixel colour of that screen. */
+  screenColor?: string;
+  /** Blender-style toon shading for its plastic, like the tutorial's case
+   *  (toon.ts). */
+  toon?: { size: number; smooth: number };
 };
 
 export const TAMAS: TamaEntry[] = [
@@ -38,6 +46,8 @@ export const TAMAS: TamaEntry[] = [
     model: "tamas/leebyte.glb",
     switches: ["leebyte-sw1", "leebyte-sw2", "leebyte-sw3"],
     pressDepth: 0.0025,
+    screen: () => import("./tamas/leebyte-screen"),
+    screenColor: "#ffd36b",
     scale: 0.9,
   },
 ];

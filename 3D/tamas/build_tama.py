@@ -117,12 +117,33 @@ for kind, rest, i, mesh in body:
         name = f"{cfg['id']}-body-{i}"
         out_scene.add_geometry(mesh, node_name=name, geom_name=name)
 
+# 3. The screen: a quad just above the display's glass (`screen.part`), the
+#    size of its active area (`screen.size`, mm, centred + `screen.offset`),
+#    with UVs (0,0) bottom left as seen from the front. The site draws the
+#    tamagotchi's screen onto it (`<id>-screen`).
+if "screen" in cfg:
+    sc = cfg["screen"]
+    glass = [g for n in G.nodes_geometry if re.search(sc["part"], path_of(n))
+             for g in [scene.geometry[G[n][1]].copy().apply_transform(G[n][0])]]
+    lo_g, hi_g = np.min([g.bounds[0] for g in glass], 0), np.max([g.bounds[1] for g in glass], 0)
+    cx, cy = (lo_g[:2] + hi_g[:2]) / 2 + np.array(sc.get("offset", [0, 0])) / 1000
+    w, h = np.array(sc["size"]) / 1000
+    z = hi_g[2] + 0.00005
+    verts = np.array([[cx - w/2, cy - h/2, z], [cx + w/2, cy - h/2, z],
+                      [cx + w/2, cy + h/2, z], [cx - w/2, cy + h/2, z]])
+    verts = trimesh.transform_points(verts, Z_UP_TO_Y_UP) - centre
+    quad = trimesh.Trimesh(verts, [[0, 1, 2], [0, 2, 3]], process=False)
+    quad.visual = trimesh.visual.TextureVisuals(
+        uv=[[0, 0], [1, 0], [1, 1], [0, 1]],
+        material=PBRMaterial(baseColorFactor=[0, 0, 0, 1]))
+    out_scene.add_geometry(quad, node_name=f"{cfg['id']}-screen", geom_name=f"{cfg['id']}-screen")
+
 mid = os.path.join(tmp, "merged.glb")
 out_scene.export(mid)
 faces = sum(len(m.faces) for *_, m in body)
 print(f"size {np.round((hi - lo) * 1000, 1)} mm, {faces} triangles, {len(body)} meshes")
 
-# 3. Weld + Draco (gltf-transform). Node names are kept.
+# 4. Weld + Draco (gltf-transform). Node names are kept.
 npx = "npx.cmd" if os.name == "nt" else "npx"
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "weld", mid, mid], check=True)
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "draco", mid, out,
