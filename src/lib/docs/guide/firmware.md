@@ -9,7 +9,7 @@ First, install the [Arduino IDE](https://www.arduino.cc/en/software/).
 <details>
 <summary>What is Arduino IDE?</summary>
 
-<p>Arduino IDE is used to edit sketches and upload them to boards like the <a href="https://www.espressif.com/en/products/socs/esp32-c6">ESP32-C6</a> over USB.</p>
+<p>Arduino IDE is used to edit sketches and upload them to boards like the <a href="https://www.espressif.com/en/products/socs/esp32-c3">ESP32-C3</a> over USB.</p>
 
 </details>
 
@@ -42,7 +42,7 @@ ESP32 support isn't included by default, so you need to add Espressif's board pa
 2. In the search bar, type `esp32`.
 3. Locate the entry for **"esp32 by Espressif Systems"**.
 4. Click the **Install** button.
-   > **Important:** Ensure you are using version **3.0.0 or later**, which supports the C6.
+   > **Important:** Ensure you are using version **3.0.0 or later**, which supports the XIAO ESP32-C3.
 5. Wait for the installation to finish.
 
 <details>
@@ -55,7 +55,7 @@ ESP32 support isn't included by default, so you need to add Espressif's board pa
 ## Step 3: Select the Board and Port
 
 1. After installation, go to **Tools > Board > esp32**.
-2. Select your board model: `XIAO ESP32C6`.
+2. Select your board model: `XIAO_ESP32C3`.
 
 <details>
 <summary>Why does the board selection matter?</summary>
