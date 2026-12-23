@@ -1,8 +1,8 @@
 /** A more physical look for the extra tamagotchis (ExtraTama.svelte), made in
  *  the browser so the .glb stays small:
- *  - printed plastic: physical material with a soft sheen, 3D-print layer
- *    lines (a normal ripple along the model's up axis with darker grooves,
- *    faded out where it would alias) and a matte speckle;
+ *  - printed plastic: physical material with a soft sheen, fine 3D-print layer
+ *    lines (a normal ripple along the model's up axis, faded out where it
+ *    would alias) and a matte grain in the roughness;
  *  - metal (the screws): sharper reflections of the environment;
  *  - the screen: glossy glass over a glowing picture.
  *  The studio light rig (key with soft shadows, fill, rim) is `lightRig`. */
@@ -18,17 +18,10 @@ import {
   type Texture,
 } from "three";
 
-/** Print layer height, in the model's units (m). A real 0.2 mm layer is
- *  under a pixel at the page's zoom and fades to nothing, so the lines are
- *  drawn chunkier than real, like a big-nozzle print, to stay visible. */
-const LAYER = 0.0006;
+/** Print layer height, in the model's units (m). */
+const LAYER = 0.00022;
 /** How strong the layer lines tilt the surface. */
-const LAYER_DEPTH = 0.4;
-/** How much darker the bottom of each groove is (0..1). */
-const GROOVE_SHADE = 0.1;
-/** Size of the matte speckle in the plastic (m) and how strong it is. */
-const SPECKLE = 0.0005;
-const SPECKLE_SHADE = 0.07;
+const LAYER_DEPTH = 0.14;
 
 function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
   const hsl = { h: 0, s: 0, l: 0 };
@@ -72,25 +65,9 @@ function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
         }`,
       )
       .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-        {
-          // Matte speckle, and darker grooves between the print layers.
-          float speck = grainHash(floor(vGrainPos / ${SPECKLE.toFixed(6)})) - 0.5;
-          float l = vLayerY / ${LAYER.toFixed(6)};
-          float fade = 1.0 - smoothstep(0.4, 0.9, fwidth(l));
-          // The face normal from screen derivatives (the model has no normals).
-          vec3 faceN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-          float side = 1.0 - abs(dot(faceN, vLayerUp));
-          float groove = pow(clamp(0.5 + 0.5 * cos(l * 6.2831853), 0.0, 1.0), 3.0);
-          diffuseColor.rgb *= 1.0 + speck * ${SPECKLE_SHADE.toFixed(3)}
-            - groove * ${GROOVE_SHADE.toFixed(3)} * fade * side;
-        }`,
-      )
-      .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + (grainHash(floor(vGrainPos / ${SPECKLE.toFixed(6)})) - 0.5) * 0.25, 0.0, 1.0);`,
+        roughnessFactor = clamp(roughnessFactor + (grainHash(floor(vGrainPos * 9000.0)) - 0.5) * 0.12, 0.0, 1.0);`,
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -98,7 +75,7 @@ function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
         {
           float l = vLayerY / ${LAYER.toFixed(6)};
           float w = fwidth(l);
-          float fade = 1.0 - smoothstep(0.4, 0.9, w);
+          float fade = 1.0 - smoothstep(0.25, 0.6, w);
           // Walls get the lines; flat tops (normal along up) don't.
           float side = 1.0 - abs(dot(normal, vLayerUp));
           float ripple = sin(l * 6.2831853) * ${LAYER_DEPTH.toFixed(3)} * fade * side;
