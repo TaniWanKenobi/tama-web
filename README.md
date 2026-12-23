@@ -59,4 +59,4 @@ You can preview the production build with `npm run preview`.
 
 Visitors can switch the 3D model between the tutorial's Tama and other people's tamagotchis (`src/routes/tamas.ts`), built from their STEP files by `3D/tamas/build_tama.py` (see `AGENTS.md`).
 
-- **LEE-BYTE** by [Sylvia3366](https://github.com/Sylvia3366/leebyte), used with her permission.
+- **LEE-BYTE** by [Sylvia3366](https://github.com/Sylvia3366/leebyte), used with permission.
