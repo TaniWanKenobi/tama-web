@@ -112,6 +112,12 @@ body = []
 for (kind, *rest), by_style in sorted(groups.items(), key=lambda kv: tuple(map(str, kv[0]))):
     for i, (skey, meshes) in enumerate(by_style.items()):
         mesh = trimesh.util.concatenate(meshes)
+        # Smooth normals, split at edges sharper than `crease` degrees, so
+        # curves shade smoothly and edges stay crisp (with no normals the
+        # browser shades every triangle flat).
+        mesh.merge_vertices()
+        mesh = trimesh.graph.smooth_shade(mesh, angle=np.radians(cfg.get("crease", 30)),
+                                          facet_minarea=None)
         mesh.visual = trimesh.visual.TextureVisuals(material=material(skey))
         body.append((kind, rest, i, mesh))
 
@@ -156,7 +162,7 @@ if "screen" in cfg:
     out_scene.add_geometry(quad, node_name=f"{cfg['id']}-screen", geom_name=f"{cfg['id']}-screen")
 
 mid = os.path.join(tmp, "merged.glb")
-out_scene.export(mid)
+out_scene.export(mid, include_normals=True)
 faces = sum(len(m.faces) for *_, m in body)
 print(f"size {np.round((hi - lo) * 1000, 1)} mm, {faces} triangles, {len(body)} meshes")
 
@@ -164,5 +170,5 @@ print(f"size {np.round((hi - lo) * 1000, 1)} mm, {faces} triangles, {len(body)} 
 npx = "npx.cmd" if os.name == "nt" else "npx"
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "weld", mid, mid], check=True)
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "draco", mid, out,
-                "--quantize-position", "14"], check=True)
+                "--quantize-position", "14", "--quantize-normal", "8"], check=True)
 print("wrote", os.path.relpath(out, repo), os.path.getsize(out), "bytes")
