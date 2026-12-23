@@ -72,6 +72,7 @@
     top: "TopCase",
     bottom: "BottomCase",
     pcb: "PCB",
+    battery: "id226", // the tutorial's battery
     screen: "TamaFace",
   };
   const SCREW_PREFIX = "Hex_socket_head_cap_screw"; // three.js turns spaces into _

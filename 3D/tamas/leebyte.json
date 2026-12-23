@@ -81,6 +81,10 @@
   },
   "roles": [
     [
+      "/Part 1_3/",
+      "battery"
+    ],
+    [
       "/Part 1_5/",
       "top"
     ],

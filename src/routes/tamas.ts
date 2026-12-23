@@ -30,7 +30,7 @@ export type TamaEntry = {
   scale?: number;
   /** Which tutorial node each part role rides on during the intro
    *  (defaults in ExtraTama: top → TopCase, bottom → BottomCase, pcb → PCB,
-   *  screen → TamaFace; screws → the nearest tutorial screw). */
+   *  battery → id226, screen → TamaFace; screws → the nearest tutorial screw). */
   roles?: Record<string, string>;
   /** Its screen, drawn on the model's `<id>-screen` quad (loaded on demand). */
   screen?: () => Promise<{ createScreen: () => Screen }>;
