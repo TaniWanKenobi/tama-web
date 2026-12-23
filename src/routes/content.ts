@@ -13,7 +13,7 @@ export const HERO = {
   titleAccent: "GET FUNDING TO BUILD IT",
   body: "Design the circuit board, case and firmware. Bring your own Tama to life!",
   /** The HQ sponsor, shown above the fold (a Hack Club YSWS rule). */
-  sponsor: "by Tanishq",
+  sponsor: "By Tanishq",
   cta: "See how to build one",
   submit: "Submit",
   /** Faint hint under Tama (wide screens only). */
