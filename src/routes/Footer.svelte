@@ -94,9 +94,7 @@
         {/each}
       </nav>
       <p class="text-xl text-neutral-400 md:text-2xl">
-        made with &lt;3 by
-        <a href="https://github.com/TaniWanKenobi/" class={inline}>tanishq</a>
-        and
+        site made with &lt;3 by
         <a href="https://koeg.dev" class={inline}>koeg</a>
       </p>
     </div>
