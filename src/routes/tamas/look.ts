@@ -3,14 +3,18 @@
  *  - printed plastic: physical material with a soft sheen, fine 3D-print layer
  *    lines (a normal ripple along the model's up axis, faded out where it
  *    would alias) and a matte grain in the roughness;
- *  - metal (the screws): sharper reflections of the environment;
+ *  - the PCB: glossy solder mask; gold pads; brushed steel screws; rubber;
  *  - the screen: glossy glass over a glowing picture.
- *  The studio light rig (key with soft shadows, fill, rim) is `lightRig`. */
+ *  Values match the Blender Cycles still (leebyte-real/render.py), lit like it
+ *  by a real photo studio (`loadStudio`, Poly Haven, CC0) and a soft key
+ *  light (`lightRig`). */
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import {
   Color,
   DirectionalLight,
+  PMREMGenerator,
+  type WebGLRenderer,
   Group,
-  HemisphereLight,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   type Mesh,
@@ -24,19 +28,16 @@ const LAYER = 0.00022;
 const LAYER_DEPTH = 0.14;
 
 function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
-  const hsl = { h: 0, s: 0, l: 0 };
-  source.color.getHSL(hsl);
   const m = new MeshPhysicalMaterial({
-    color: new Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.15), hsl.l * 0.92),
-    roughness: 0.52,
+    color: source.color.clone(),
+    roughness: 0.42,
     metalness: 0,
-    sheen: 0.12,
-    sheenRoughness: 0.4,
-    sheenColor: new Color(1, 1, 1),
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.32,
+    specularIntensity: 0.9,
+    // A soft sheen stands in for the light PLA lets through (subsurface).
+    sheen: 0.25,
+    sheenRoughness: 0.6,
+    sheenColor: source.color.clone().lerp(new Color(1, 1, 1), 0.5),
     envMap: env,
-    envMapIntensity: 0.35,
   });
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -86,14 +87,45 @@ function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
   return m;
 }
 
-function polishedMetal(source: MeshStandardMaterial, env: Texture | null) {
-  return new MeshStandardMaterial({
-    color: source.color.clone().lerp(new Color(0.85, 0.87, 0.9), 0.5),
-    metalness: 1,
-    roughness: 0.24,
-    envMap: env,
-    envMapIntensity: 1.4,
-  });
+type Kind = "plastic" | "pcb" | "steel" | "gold" | "black";
+
+/** What a part is made of, from its colour (as render.py's `classify`). */
+function kindOf(m: MeshStandardMaterial): Kind {
+  const { r, g, b } = m.color; // linear
+  if (m.metalness > 0.5) return r > b * 1.6 ? "gold" : "steel";
+  if (g > r * 1.5 && g > b) return "pcb";
+  if (0.2126 * r + 0.7152 * g + 0.0722 * b < 0.03) return "black";
+  return "plastic";
+}
+
+function made(source: MeshStandardMaterial, env: Texture | null) {
+  const color = source.color.clone();
+  switch (kindOf(source)) {
+    case "plastic":
+      return printedPlastic(source, env);
+    case "pcb": // solder mask: a glossy coat over green
+      return new MeshPhysicalMaterial({
+        color, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.12, envMap: env,
+      });
+    case "steel":
+      return new MeshPhysicalMaterial({
+        color, metalness: 1, roughness: 0.28, anisotropy: 0.4, envMap: env,
+      });
+    case "gold":
+      return new MeshStandardMaterial({ color, metalness: 1, roughness: 0.22, envMap: env });
+    case "black":
+      return new MeshStandardMaterial({ color, roughness: 0.6, envMap: env });
+  }
+}
+
+/** The photo studio the Cycles still is lit by, as an environment map. */
+export async function loadStudio(renderer: WebGLRenderer, url: string) {
+  const hdr = await new HDRLoader().loadAsync(url);
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(hdr).texture;
+  hdr.dispose();
+  pmrem.dispose();
+  return env;
 }
 
 /** Glossy glass over a glowing picture (the screen's canvas texture). */
@@ -107,14 +139,13 @@ export function screenGlass(picture: Texture, env: Texture | null) {
     clearcoat: 1,
     clearcoatRoughness: 0.04,
     envMap: env,
-    envMapIntensity: 0.25,
   });
 }
 
 /** Swaps the model's materials for the physical ones and turns shadows on.
  *  Returns the old materials' disposer. */
 export function applyLook(model: Object3D, env: Texture | null) {
-  const made = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  const done = new Map<MeshStandardMaterial, MeshStandardMaterial>();
   model.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
@@ -122,28 +153,29 @@ export function applyLook(model: Object3D, env: Texture | null) {
     mesh.receiveShadow = true;
     const m = mesh.material as MeshStandardMaterial;
     if (!m?.isMeshStandardMaterial) return;
-    let next = made.get(m);
+    let next = done.get(m);
     if (!next) {
-      next = m.metalness > 0.5 ? polishedMetal(m, env) : printedPlastic(m, env);
-      made.set(m, next);
+      next = made(m, env);
+      done.set(m, next);
     }
     mesh.material = next;
   });
-  return () => made.forEach((m) => m.dispose());
+  return () => done.forEach((m) => m.dispose());
 }
 
-/** A studio light rig that turns with the camera: a warm key from the upper
- *  left with soft shadows, a cool fill, and a rim light from behind that
- *  outlines the model against the dark page. `size` = model radius (world). */
+/** A soft key light from the upper left with soft shadows, as the Cycles
+ *  still's window light, and a faint neutral rim so the model stands out
+ *  against the dark page. Turns with the camera. `size` = model radius. */
 export function lightRig(size: number) {
   const rig = new Group();
   rig.name = "tama-light-rig";
 
-  const key = new DirectionalLight(0xfff1e0, 3.0);
-  key.position.set(-1.2, 1.5, 1.6).multiplyScalar(size * 4);
+  const key = new DirectionalLight(0xfff2e1, 2.2);
+  key.position.set(-1.2, 1.4, 1.5).multiplyScalar(size * 4);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 4;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 6;
+  key.shadow.blurSamples = 16;
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = size * 0.01;
   const cam = key.shadow.camera;
@@ -152,17 +184,12 @@ export function lightRig(size: number) {
   cam.near = size * 0.5;
   cam.far = size * 12;
 
-  const rim = new DirectionalLight(0xffc2da, 4.0);
-  rim.position.set(1.4, 0.9, -1.6).multiplyScalar(size * 4);
-  const rim2 = new DirectionalLight(0xbfd8ff, 1.4);
-  rim2.position.set(-1.5, -0.2, -1.2).multiplyScalar(size * 4);
+  const rim = new DirectionalLight(0xffffff, 0.9);
+  rim.position.set(1.3, 0.8, -1.6).multiplyScalar(size * 4);
 
-  const fill = new HemisphereLight(0xdfe8ff, 0x1a1420, 0.18);
-
-  for (const light of [key, rim, rim2]) {
+  for (const light of [key, rim]) {
     light.target = rig;
     rig.add(light);
   }
-  rig.add(fill);
   return rig;
 }

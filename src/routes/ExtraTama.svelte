@@ -34,13 +34,14 @@
     type Material,
     type MeshStandardMaterial,
     type Object3D,
+    type Texture,
   } from "three";
   import { get, type Readable } from "svelte/store";
   import { FPS } from "./sections";
   import { PIVOT_NODE, SWITCH_NODES } from "./tama-nodes";
   import type { TamaEntry } from "./tamas";
   import { screenTexture } from "./tamas/screen";
-  import { applyLook, lightRig, screenGlass } from "./tamas/look";
+  import { applyLook, lightRig, loadStudio, screenGlass } from "./tamas/look";
   import { applyToon } from "./toon";
 
   let {
@@ -81,7 +82,11 @@
   // svelte-ignore state_referenced_locally
   const gltf = useGltf(asset(entry.model!), { dracoLoader: useDraco() });
 
-  const { scene, camera } = useThrelte();
+  const { scene, camera, renderer } = useThrelte();
+  /** How bright the photo studio lights the model (scene.environmentIntensity). */
+  const STUDIO_INTENSITY = 0.55;
+  /** The tutorial's own lights, scaled down under the studio's. */
+  const TUTORIAL_LIGHTS = 0.15;
   const hidden = new MeshBasicMaterial({ visible: false });
   const noRaycast = () => {};
 
@@ -206,14 +211,30 @@
       });
       applyToon(plastic);
     } else {
-      // Physical materials and a studio light rig that turns with the
-      // camera (tamas/look.ts); the tutorial's own lights are dimmed.
-      undo.push(applyLook(model, scene.environment));
+      // Physical materials lit by a real photo studio (the HDRI the Cycles
+      // still uses) and a soft key light, both turning with the camera
+      // (tamas/look.ts); the tutorial's own lights are dimmed. The materials
+      // use scene.environment, so ScrollCamera's rotation applies.
+      undo.push(applyLook(model, null));
       for (const g of ours_)
         g.traverse((o) => {
-          if ((o as Mesh).isMesh && !model.getObjectById(o.id))
-            applyLook(o, scene.environment);
+          if ((o as Mesh).isMesh && !model.getObjectById(o.id)) applyLook(o, null);
         });
+      const before = { env: scene.environment, intensity: scene.environmentIntensity };
+      let studio: Texture | undefined;
+      let gone = false;
+      loadStudio(renderer, asset("tamas/studio.hdr")).then((env) => {
+        if (gone) return env.dispose();
+        studio = env;
+        scene.environment = env;
+        scene.environmentIntensity = STUDIO_INTENSITY;
+      });
+      undo.push(() => {
+        gone = true;
+        scene.environment = before.env;
+        scene.environmentIntensity = before.intensity;
+        studio?.dispose();
+      });
       const radius = ourSize.length() * 0.5 * fit;
       rig = lightRig(radius * pcb.getWorldScale(new Vector3()).x);
       scene.add(rig);
@@ -221,7 +242,7 @@
         const light = o as Light;
         if (!light.isLight) return;
         const intensity = light.intensity;
-        light.intensity *= 0.25;
+        light.intensity *= TUTORIAL_LIGHTS;
         undo.push(() => (light.intensity = intensity));
       });
       undo.push(() => {
@@ -242,7 +263,7 @@
         quad.material =
           look === "toon"
             ? new MeshBasicMaterial({ map: run.texture, toneMapped: false })
-            : screenGlass(run.texture, scene.environment);
+            : screenGlass(run.texture, null);
         screen = run;
       });
     undo.push(() => {
