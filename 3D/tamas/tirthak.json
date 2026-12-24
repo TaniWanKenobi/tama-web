@@ -137,12 +137,14 @@
     "/SW6/|/cap6$"
   ],
   "styles": {
-    "^(top|bottom):": {
-      "color": "#e84ef6",
-      "roughness": 0.4
+    "^(top|bottom)/": {
+      "color": "#d21fe0",
+      "roughness": 0.1,
+      "alpha": 0.4
     },
     "/cap\\d$": {
-      "color": "#f3f2ee",
+      "color": "#c9cdd2",
+      "metallic": 1.0,
       "roughness": 0.35
     },
     "/(SW\\d|D\\d)/(SW\\d|D\\d)_1$|/U2/U2_4$|/Shield": {

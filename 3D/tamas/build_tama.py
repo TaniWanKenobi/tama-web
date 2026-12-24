@@ -4,7 +4,8 @@ STEP assembly, driven by one JSON config per tamagotchi (3D/tamas/<id>.json).
 
 No Blender needed: STEP part colours become the materials, then the config
   - drops parts hidden inside the case (`drop`, regexes on the part path),
-  - restyles parts (`styles`: regex -> colour / metalness / roughness),
+  - restyles parts (`styles`: regex -> colour / metalness / roughness /
+    alpha, where alpha < 1 means clear, tinted plastic),
   - names the buttons (`buttons`: one regex per button, in SW1..SWn order).
   - gives each part a role (`roles`: [regex, role] pairs, first match wins,
     else `default_role`), which the site uses to tie the part to the matching
@@ -158,6 +159,8 @@ for p, g in parts:
     color = style["color"]
     if isinstance(color, str):
         color = [int(color[i:i + 2], 16) for i in (1, 3, 5)] + [255]
+    if "alpha" in style:  # see-through plastic (the site renders it as clear)
+        color = [*color[:3], round(style["alpha"] * 255)]
     skey = (tuple(color), style["metallic"], style["roughness"])
     btn = next((i for i, r in enumerate(buttons) if r.search(p)), None)
     role = next((role for r, role in roles if r.search(p)), default_role)
@@ -179,7 +182,8 @@ def material(skey):
     srgb = np.array(color[:3]) / 255
     linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
     return PBRMaterial(baseColorFactor=[*linear, color[3] / 255], metallicFactor=metallic,
-                       roughnessFactor=roughness, doubleSided=False)
+                       roughnessFactor=roughness, doubleSided=False,
+                       alphaMode="BLEND" if color[3] < 255 else None)
 
 # 2. Merge: per group (a role, a single part, a button), one mesh per material.
 out_scene = trimesh.Scene()

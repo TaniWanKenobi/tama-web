@@ -17,12 +17,14 @@
   ],
   "styles": {
     "/Top Case:1$": {
-      "color": "#8f78db",
-      "roughness": 0.45
+      "color": "#a77cf2",
+      "roughness": 0.1,
+      "alpha": 0.4
     },
     "/Bottom Case:1/=>": {
-      "color": "#52b8c6",
-      "roughness": 0.45
+      "color": "#3fd8a4",
+      "roughness": 0.1,
+      "alpha": 0.4
     },
     "Screw": {
       "color": "#c9cdd2",
@@ -55,11 +57,11 @@
       "roughness": 0.5
     },
     "Tamagotchi_soldermask": {
-      "color": "#1d4d36",
+      "color": "#1f45b5",
       "roughness": 0.45
     },
     "Tamagotchi_PCB": {
-      "color": "#1d4d36",
+      "color": "#1f45b5",
       "roughness": 0.45
     },
     "_copper": {

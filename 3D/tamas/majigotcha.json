@@ -16,12 +16,14 @@
   ],
   "styles": {
     "/Part 1$|/Part 2_1$": {
-      "color": "#9a780c",
-      "roughness": 0.45
+      "color": "#b8860b",
+      "metallic": 1.0,
+      "roughness": 0.18
     },
     "/Part 3$": {
-      "color": "#b8930f",
-      "roughness": 0.4
+      "color": "#d9a520",
+      "metallic": 1.0,
+      "roughness": 0.18
     },
     "/Part [456]$": {
       "color": "#d3c29a",
@@ -54,12 +56,24 @@
   },
   "screen": {
     "part": "OLED \\(Mauro\\) v5$",
-    "size": [29.42, 14.7],
-    "offset": [0, 2]
+    "size": [
+      29.42,
+      14.7
+    ],
+    "offset": [
+      0,
+      2
+    ]
   },
   "roles": [
-    ["/Part 2_1$|/Part 3$", "top"],
-    ["/Part 1$", "bottom"]
+    [
+      "/Part 2_1$|/Part 3$",
+      "top"
+    ],
+    [
+      "/Part 1$",
+      "bottom"
+    ]
   ],
   "default_role": "pcb"
 }

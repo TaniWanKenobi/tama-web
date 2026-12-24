@@ -110,11 +110,15 @@ function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
   return m;
 }
 
-type Kind = "plastic" | "pcb" | "steel" | "gold" | "black";
+type Kind = "plastic" | "clear" | "polished" | "pcb" | "steel" | "gold" | "black";
 
 /** What a part is made of, from its colour (as render.py's `classify`). */
 function kindOf(m: MeshStandardMaterial): Kind {
   const { r, g, b } = m.color; // linear
+  if (m.opacity < 0.99) return "clear"; // `alpha` in the build config
+  // Metal styled glossy (roughness < 0.25): a polished, coloured finish
+  // (e.g. a brass-look case), not the matte copper or satin screws.
+  if (m.metalness > 0.5 && m.roughness < 0.25) return "polished";
   if (m.metalness > 0.5) return r > b * 1.6 ? "gold" : "steel";
   if (g > r * 1.5 && g > b) return "pcb";
   if (0.2126 * r + 0.7152 * g + 0.0722 * b < 0.03) return "black";
@@ -126,6 +130,24 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
   switch (kindOf(source)) {
     case "plastic":
       return printedPlastic(source, env);
+    case "clear": {
+      // Tinted clear plastic (acrylic / clear resin). Real transmission only
+      // refracts what three.js drew behind it, and here that's the dark page,
+      // so it went black: instead the case is blended over the parts inside,
+      // with a faint glow of its tint so it stays bright, and a glossy skin.
+      const tint = vivid(color, 1.8, 1.0);
+      return new MeshPhysicalMaterial({
+        color: tint, emissive: tint.clone().multiplyScalar(0.12),
+        transparent: true, opacity: 0.55, depthWrite: false,
+        roughness: 0.2, metalness: 0, ior: 1.49, specularIntensity: 0.5,
+        clearcoat: 0.6, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.6,
+      });
+    }
+    case "polished":
+      return softAo(new MeshPhysicalMaterial({
+        color: vivid(color, 1.1, 1.0), metalness: 0.85, roughness: 0.22,
+        clearcoat: 0.6, clearcoatRoughness: 0.1, envMap: env,
+      }));
     case "pcb": // solder mask: a satin coat over a lively green
       return softAo(new MeshPhysicalMaterial({
         color: vivid(source.color, 1.35, 1.25), roughness: 0.5,
@@ -175,7 +197,7 @@ export function applyLook(model: Object3D, env: Texture | null) {
   model.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
+    mesh.castShadow = !((mesh.material as MeshStandardMaterial).opacity < 0.99); // clear parts let light through
     mesh.receiveShadow = true;
     const m = mesh.material as MeshStandardMaterial;
     if (!m?.isMeshStandardMaterial) return;
@@ -183,7 +205,7 @@ export function applyLook(model: Object3D, env: Texture | null) {
     if (!next) {
       next = made(m, env);
       // Ambient occlusion baked by bake_ao.py is in the vertex colours.
-      next.vertexColors = !!mesh.geometry.getAttribute("color");
+      next.vertexColors = !next.transparent && !!mesh.geometry.getAttribute("color");
       done.set(m, next);
     }
     mesh.material = next;
