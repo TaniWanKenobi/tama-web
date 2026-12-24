@@ -11,7 +11,7 @@
 
 Hack Club is a nonprofit with limited money, so please use the grant only for:
 
-- ✅ The parts on your BOM, in the quantities you need
+- ✅ The parts on your BOM, in the quantities you need (or the smallest pack the shop sells)
 - ✅ Your PCB, from the cheapest manufacturing and shipping option that works
 - ✅ Shipping for those parts
 
@@ -40,5 +40,5 @@ As a 501(c)(3) nonprofit we're required by law to keep a receipt for every purch
 ## Cost tips
 
 - Order the PCB from JLCPCB and pick the slowest, cheapest shipping you can wait for.
-- Buy parts from LCSC (they ship with your JLCPCB order) or a local shop.
+- Buy small parts from LCSC or a local shop. LCSC ships separately from JLCPCB, unless you follow [LCSC's steps to combine the orders](https://www.lcsc.com/faqs/ordering-quotation/combine-lcsc-jlcpcb-orders).
 - Already have a part? Keep it on your BOM, just don't buy it again.

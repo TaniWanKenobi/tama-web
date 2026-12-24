@@ -4,9 +4,11 @@
   <small><em>Made by @TaniWanKenobi</em></small>
 </div>
 
-> **Note:** Your schematic should NOT look like this at the end of the tutorial! You are required to add your own components and switch it up to personalize it :D
+> **Note:** This page builds my example. Yours should NOT end up the same! Change the shape, add a feature or a part, and make it your own :D The [Rules](/docs/submission-guidelines#what-your-project-needs) say what counts.
 
 ---
+
+**Before this page:** make your repo in [Before You Start](/docs/guide/start), and pick your parts in [Choosing Parts](/docs/guide/parts).
 
 ## Installing KiCad
 
@@ -16,7 +18,7 @@ Download KiCad from the official site: **[https://www.kicad.org/download/](https
 2. Download the latest **stable release** (KiCad 10.x).
 3. Run the installer and follow the on-screen instructions (the defaults are fine).
 4. When prompted, make sure to **install the default libraries** (they're selected by default).
-5. Launch KiCad and create a new project (**File → New Project** or **Ctrl+N**).
+5. Launch KiCad and create a new project (**File → New Project** or **Ctrl+N**). Save it inside a `PCB` folder in your project folder, so it's easy to upload later.
 
 What are the default libraries?
 
@@ -35,7 +37,7 @@ What is an MCU?
 
 > MCU stands for **Microcontroller Unit**, the tiny computer (brain) of your project. It runs your code and controls all the other components (display, buttons, buzzer, etc.). The XIAO-ESP32-C3 is the MCU we're using here.
 >
-> That said, other MCUs are worth knowing about. The RP2040 is a good pick if you don't need wireless: dual-core, and has really good documentation! The nRF52840 is the go-to for low power BLE projects, with sleep currents that blow the ESP32 out of the water. For this project the C3 wins because it's affordable, has WiFi and BLE built in, and includes onboard LiPo charging so no external charger chip is needed.I use the C3 for those reasons.
+> That said, other MCUs are worth knowing about. The RP2040 is a good pick if you don't need wireless: dual-core, and has really good documentation! The nRF52840 is the go-to for low power BLE projects, with sleep currents that blow the ESP32 out of the water. For this project the C3 wins because it's affordable, has WiFi and BLE built in, and includes onboard LiPo charging so no external charger chip is needed. I use the C3 for those reasons.
 
 Useful schematic editor keybinds
 
@@ -56,21 +58,52 @@ Useful schematic editor keybinds
 
 ### Importing the MCU
 
-First, I imported the XIAO-ESP32-C3 from the [SeeedStudio Wiki](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/). Here's an [excellent tutorial](https://www.youtube.com/watch?v=lnCvyGIQong) on using it!
+The XIAO isn't in KiCad's default libraries, so you download it from Seeed, the company that makes it. You need two files, one for the schematic and one for the PCB:
 
-I downloaded from this:
+- [Schematic symbols](https://files.seeedstudio.com/wiki/XIAO-KiCad-Library/XIAO_Series_SCH_Symbols.zip)
+- [PCB footprints](https://files.seeedstudio.com/wiki/XIAO-KiCad-Library/New_XIAO_Series_Footprints.zip)
 
-![](https://cdn.hackclub.com/019d848c-2e6a-7afd-ab8b-fc6f28d32ac7/image.png)
+(They're also at the bottom of the [Seeed wiki page](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/) for this board.)
 
-I then clicked **A** (Add Symbol), searched for the part, and imported it. I ended up with this:
+What's the difference between a symbol and a footprint?
+
+> A **symbol** is the drawing of a part in your schematic: a box with named pins. A **footprint** is the real shape of its copper pads on the PCB. KiCad joins them by **pin number**: symbol pin 5 goes to footprint pad 5. If the numbers don't match, the wires go to the wrong place.
+
+**Install them:**
+
+1. Make a folder called `libs` in your `PCB` folder, and unzip both files into it.
+2. Rename the unzipped footprint folder from `New_XIAO_Series_Footprints` to `Seeed_Studio_XIAO_Series.pretty`. KiCad footprint libraries are folders whose names end in `.pretty`. Open it: you should see `.kicad_mod` files right away. If there's another folder inside, use that inner one instead.
+3. Open your schematic (double-click the `.kicad_sch` file in KiCad's main window).
+4. Go to **Preferences → Manage Symbol Libraries**, open the **Project Specific Libraries** tab, click the folder button and pick `Seeed_Studio_XIAO_Series.kicad_sym`.
+5. Go back to KiCad's main window and open **Preferences → Manage Footprint Libraries**. Open the **Project Specific Libraries** tab, click the folder button and pick the `Seeed_Studio_XIAO_Series.pretty` folder.
+
+Now, in the schematic, press **A** (Add Symbol), search for `XIAO-ESP32-C3-SMD`, and click to place it. Mine looked like this:
 
 ![Xiao](https://cdn.hackclub.com/019d985d-8af2-746a-901e-c897ece4b3fa/image.png)
 
-Most symbols won't label every pin with its function (SDA, SCL, MOSI, etc.) They'll just show pin numbers. When that happens, google the MCU name + "pinout" to find the official diagram and cross-reference which pin number maps to which function :D
+> **Yours will look different, and that's OK.** Seeed changed the symbol after I took my screenshots. The pins do the same jobs, but some have new names, and **the battery pins have new numbers**. Follow this table, not the numbers in my pictures.
+
+| Pin on your symbol | Name in my screenshots | What we use it for |
+| --- | --- | --- |
+| 1 · `D0` | `GPIO2_A0_D0` | Button 1 |
+| 2 · `D1` | `GPIO3_A1_D1` | Button 2 |
+| 3 · `D2` | `GPIO4_A2_D2` | Button 3 |
+| 5 · `D4` | `GPIO6_D4_SDA` | Screen SDA |
+| 6 · `D5` | `GPIO7_D5_SCL` | Screen SCL |
+| 11 · `D10` | `GPIO10_D10_MOSI` | Buzzer |
+| 12 · `3V3_OUT` | `3V3` | 3.3 V power for the screen |
+| 13 · `GND` | `GND` | Ground |
+| 14 · `VBUS` | `5V` | Nothing on this board needs it |
+| 21 · `VBAT` | `BAT` (was 15) | Battery + (only if you add a battery) |
+| 22 · `GND` | `GND` (was 16) | Battery − (only if you add a battery) |
+
+Free for your own ideas: `D3`, `D6`, `D7` and `D8`. Seeed says to take care with `D0`, `D8` and `D9`, because the chip checks them while it starts up. Buttons on `D0` work, just don't hold that button down while you plug it in.
+
+**Placing power symbols:** press **P**, search for `GND` or `+3V3`, and click to place it. Then press **W** and draw a wire from it to the pin.
 
 **Now, for this tutorial, I will create the base Tamagotchi. Spice your own Tamagotchi up more than this one! Add some flavor!**
 
-I then connect GND to GND, 5V to +5V, +3V3 to 3V3, and BAT to +BATT as shown below:
+I then connect both `GND` pins to GND and `3V3_OUT` to +3V3. My picture also shows +5V on `VBUS` and +BATT on `BAT`. Skip +5V, since nothing here uses 5 V, and only add +BATT to `VBAT` if you want a battery:
 
 ![Power connections](https://files.catbox.moe/kgmyi6.png)
 
@@ -115,7 +148,7 @@ I then connect GND to GND, 5V to +5V, +3V3 to 3V3, and BAT to +BATT as shown bel
 >
 > Most components, the OLED, sensors, logic pins, are rated for **3.3V**, so connect them to 3V3. Too much voltage means too much current, which damages components.
 
-**Why didn't I connect the top pads?**
+**Why didn't I connect the top pads?** (On your symbol they're pins 15 to 20.)
 
 ![](https://files.catbox.moe/ozimcj.png)
 
@@ -125,9 +158,35 @@ You may use them if you want, but I didn't because it would complicate the PCB f
 
 ### Adding the OLED Display
 
-I then added the [0.96" OLED](https://www.lcsc.com/product-detail/C5248080.html) via EasyEDA to KiCad. Follow this [guide](https://hwdocs.hackclub.dev/user-contrib-guides/easyeda2kicad/)!
+The screen, the buttons and the buzzer come from LCSC, a parts shop. A free tool called **easyeda2kicad** turns an LCSC part number into a KiCad symbol, footprint and 3D model.
 
-I connected GND to GND, SDA to SDA, and SCL to SCL. Use **W** to draw wires between pins!
+1. Install [Python](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** if the installer shows it.
+2. Open a terminal **in your `PCB` folder**. On Windows 11, right-click inside the folder and choose **Open in Terminal**.
+3. Install the tool. On a Mac, type `python3` instead of `python` in both commands:
+
+```bash
+python -m pip install easyeda2kicad
+```
+
+4. Import all three parts into your `libs` folder:
+
+```bash
+python -m easyeda2kicad --full --output libs/lcsc --lcsc_id C5248080 C2888493 C49246964
+```
+
+5. Add them to KiCad like you did for the XIAO, under **Project Specific Libraries**: `libs/lcsc.kicad_sym` in **Manage Symbol Libraries**, and the `libs/lcsc.pretty` folder in **Manage Footprint Libraries**.
+
+This keeps the parts inside your project, so they get uploaded with it.
+
+| Part number | What it is | Footprint you get |
+| --- | --- | --- |
+| [C5248080](https://www.lcsc.com/product-detail/C5248080.html) | 0.96" screen | `OLED-TH_L27.8-W27.2-P2.54_C9900033791` |
+| [C2888493](https://www.lcsc.com/product-detail/C2888493.html) | Button | `SW-TH_4P-L4.5-W4.5-P3.00-LS4.8` |
+| [C49246964](https://www.lcsc.com/product-detail/C49246964.html) | Buzzer | `BUZ-TH_BD12.5-P6.50-D1.4` |
+
+**Didn't work?** "Python was not found" means Python isn't installed, or the terminal was already open when you installed it, so open a new one. "Can't find the folder" means the terminal isn't in your `PCB` folder, or there's no `libs` folder in it. [This guide](https://hwdocs.hackclub.dev/user-contrib-guides/easyeda2kicad/) has more help.
+
+Now press **A**, search for `HS96L03W2C03` (the screen's part name) and place it. Connect GND to GND, SDA to `D4`, and SCL to `D5`. Use **W** to draw wires between pins!
 
 What are SDA, SCL, and GND?
 
@@ -139,9 +198,9 @@ What are SDA, SCL, and GND?
 
 Do I need pull-up resistors on SDA and SCL?
 
-> Normally yes. I2C requires pull‑up resistors on SDA and SCL; however, the XIAO boards already include internal pull‑ups, so you don't need external ones here.
+> No. I2C does need pull-up resistors on SDA and SCL, but this screen already has them on its own little board (R6 and R7 in its datasheet). If you use a bare screen or a different sensor, check its datasheet first.
 
-I checked the [datasheet](https://www.lcsc.com/datasheet/C5248080.pdf) attached on the LCSC page and found that VCC should be connected to 3V3.
+I checked the [datasheet](https://www.lcsc.com/datasheet/C5248080.pdf) attached on the LCSC page and found that VCC should be connected to 3V3. Its maximum is 3.3 V, so never connect it to 5V.
 
 ![](https://github.com/user-attachments/assets/15b279c4-acc2-40db-b04b-2e664e778855)
 
@@ -149,9 +208,13 @@ I therefore connected it as such
 
 ![](https://files.catbox.moe/34nu2g.png)
 
+> **Buying a different 0.96" screen?** Check the pin order printed next to its pins. This one is GND, VCC, SCL, SDA. If yours has GND and VCC the other way around, this footprint would feed power in backwards.
+
 ### Adding Buttons
 
 Since a Tamagotchi has three buttons, I decided to add those as well!
+
+Press **A**, search for `SW_Push` (it's in KiCad's own `Switch` library) and place three. Use this simple 2-pin symbol, not the 4-pin one that came from LCSC.
 
 For this, I decided to use an **active‑low** button layout (which is the most common approach).
 
@@ -167,49 +230,85 @@ What is a GPIO pin?
 
 > GPIO stands for **General Purpose Input/Output**. These are the programmable pins on your microcontroller that can be configured as either inputs (to read sensors/buttons) or outputs (to drive LEDs/buzzers). On the XIAO, pins like D0–D10 are GPIOs.
 
+| Button | One side | Other side |
+| --- | --- | --- |
+| SW1 (right) | GND | `D0` |
+| SW2 (middle) | GND | `D1` |
+| SW3 (left) | GND | `D2` |
+
 ### Adding a Buzzer
 
-I also added a buzzer from [here](https://www.lcsc.com/product-detail/C49246964.html)!
+I also added a buzzer from [here](https://www.lcsc.com/product-detail/C49246964.html)! Search for `1207-P6.5MM`. Connect **+** to `D10` and **−** to GND.
 
-The buzzer is wired with one pin to a GPIO output and the other to GND, letting the GPIO drive it with a square‑wave tone.
+The buzzer is wired with one pin to a GPIO output and the other to GND, letting the GPIO drive it with a square‑wave tone. This works without extra parts because it's a small **piezo** buzzer (its datasheet says 10 mA). A magnetic buzzer can pull a lot more current and needs a transistor, so check before you swap it.
 
 ![](https://files.catbox.moe/4ksaud.png)
 
 ### Power & Battery Setup
 
-I then added the battery.
+**The battery is optional.** Your tamagotchi runs fine from a USB-C cable, and the battery isn't in my BOM, so it costs extra. If you skip it, put no-connect flags on `VBAT` and on the `GND` pin next to it (pins 21 and 22), and go to the next step.
 
-The XIAO ESP32C3 has built-in battery charging, so all you need to do is connect a LiPo battery directly to the BAT pin. This lets the board run wirelessly and automatically charges the battery whenever you plug in USB-C.
+The XIAO ESP32C3 has built-in battery charging, so all you need to do is connect a single-cell 3.7 V LiPo battery to the `VBAT` pin. This lets the board run wirelessly and automatically charges the battery whenever you plug in USB-C.
 
-BAT is connected only to the battery because it is a dedicated charging pin, separate from the main 3.3V power rail. GND however is shared across everything on the board, since all components need a common ground reference to work correctly.
+`VBAT` is connected only to the battery because it is a dedicated charging pin, separate from the main 3.3V power rail. GND however is shared across everything on the board, since all components need a common ground reference to work correctly.
+
+Add a `Battery_Cell` symbol, then connect **+** to `VBAT` (+BATT) and **−** to GND:
 
 ![](https://files.catbox.moe/wbgbys.png)
 
+> **Careful with LiPo batteries.** Connected backwards or shorted, they can destroy the board or catch fire. Read [the battery section](/docs/guide/parts#battery-optional) before you choose one.
+
 > **Don't forget to place no-connect flags where there aren't connections!**
 
-Press `Q` → click the pin to place the no-connect flag
+Press `Q` → click the pin to place the no-connect flag. Do this for every XIAO pin you aren't using, including the debug pads (15 to 20).
 
 ![](https://files.catbox.moe/3dtovm.png)
 
 > **Note:** In schematics, inputs are generally placed on the left and outputs on the right. This is a common convention that makes your schematic easier to read, since signal flow goes left to right just like reading a book. You don't have to follow this strictly, but it is good practice to keep things consistent!
 
+### Check Your Schematic (ERC)
+
+**ERC** (Electrical Rules Check) finds missing wires before they end up on your board. Go to **Inspect → Electrical Rules Checker** and click **Run ERC**.
+
+| Message | What to do |
+| --- | --- |
+| `Pin not connected` | You forgot a wire, or the pin needs a no-connect flag (**Q**). |
+| `Input Power pin not driven by any Output Power pins` | Normal here: KiCad doesn't know the XIAO supplies the power. Press **P**, add a `PWR_FLAG`, and wire it to that net. You need one on GND, one on +3V3, and one on +BATT if you have a battery. |
+
+Fix every error, then run it again until there are none.
+
 ### Assigning Footprints
 
-This is my final schematic! Let's make the PCB now. First, let's assign parts. Click this:
+This is my final schematic! Take a screenshot of yours for your README and save it as `schematic.png` in your `PCB` folder.
+
+Now let's make the PCB. First, let's assign parts. Go to **Tools → Assign Footprints**, or click this:
 
 ![](https://github.com/user-attachments/assets/7fdab501-5c92-4df0-b032-ab40fdc7018a)
 
-Then assign the corresponding EasyEDA / OPL parts! For the buttons, import from [here](https://www.lcsc.com/product-detail/C2888493.html)!
+A window with three lists opens: libraries on the left, **your parts in the middle**, footprints on the right. For each part:
 
-1. **Battery connector:** I use 2.54mm male headers, since 2.54mm is the standard pin spacing used on most hobby electronics and battery connectors.
-2. **Buzzer:** According to the [AliExpress listing](https://www.aliexpress.us/item/3256810135642750.html) I am ordering from, the buzzer is 12x9.5mm, where 12mm is the diameter and 9.5mm is the pin spacing. This fits the `Buzzer_12x9.5RM7.6` footprint. Note that the EasyEDA buzzer footprint uses a pin spacing of 7mm instead of 9.5mm, so make sure to use the correct one!
-3. **Buttons:** Imported from the link above.
-4. **XIAO:** I use a mix of SMD and DIP footprint from the [footprint library](https://files.seeedstudio.com/wiki/XIAO-KiCad-Library/New_XIAO_Series_Footprints.zip) linked earlier. I will later modify the footprint so the SMD pads are through-hole, allowing me to solder the XIAO directly by melting solder into the pads. The name of this footprint is `XIAO-ESP32-C3-DIP-SMD`.
-5. **OLED:** Imported from EasyEDA using the link from earlier.
+1. Click the part in the middle.
+2. Click its library on the left (the name before the `:` in the table).
+3. Double-click the footprint on the right.
+
+**Can't find a footprint?** Turn off the filter buttons at the top, except the one for the library. The pin count filter hides the button footprint, because it has 4 pads and your symbol has 2 pins.
+
+
+| Part | Footprint |
+| --- | --- |
+| XIAO (U1) | `Seeed_Studio_XIAO_Series:XIAO-ESP32-C3-DIP-SMD` |
+| Screen | `lcsc:OLED-TH_L27.8-W27.2-P2.54_C9900033791` |
+| Buttons (all three) | `lcsc:SW-TH_4P-L4.5-W4.5-P3.00-LS4.8` |
+| Buzzer | `lcsc:BUZ-TH_BD12.5-P6.50-D1.4` |
+| Battery (if you have one) | `Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical` |
+
+- **XIAO:** pick exactly `DIP-SMD`. It's the only C3 footprint that has both the holes on the sides and the battery pads underneath. Never use a C6 footprint with a C3: the side pins line up, but the battery pads are in different places.
+- **Buzzer:** the pins on this one are **6.5 mm** apart. Always check the pin spacing in the datasheet against the footprint. My screenshot shows a 7.6 mm footprint, because I first planned to use a different buzzer. Don't copy it.
+- **Battery:** my screenshot shows a plain 2.54 mm pin header. The JST PH connector in the table fits the plug on most small hobby batteries, like [Adafruit's](https://www.adafruit.com/product/1578).
 
 ![Footprint assignment](https://files.catbox.moe/mfchm6.png)
 
-Now, press this and open the PCB viewer:
+Click **Apply, Save Schematic & Continue**, then **OK**. Now open the PCB editor with **Tools → Switch to PCB Editor**, or press this:
 
 ![Open PCB viewer](https://github.com/user-attachments/assets/5bbc50fa-dbe2-4ab1-b301-5c360a974529)
 
@@ -223,28 +322,35 @@ You should see something like this:
 
 ![PCB editor](https://cdn.hackclub.com/019dae27-a243-7319-835c-ff4e05737e34/screenshot_2026-04-20_225259.png)
 
-To synchronize changes between your schematic and PCB layout in KiCad:
+To bring your parts in from the schematic, and again after every schematic change:
 
 - Press **F8**, _or_
 - Click the **Update PCB from Schematic** button
 
 You can do this anytime you want to refresh the PCB with the latest schematic updates.
 
-What are those two circles?
+### Set Your Track Sizes
 
-> Those are M3 mounting holes! Click A to add them!
+Do this before you draw any tracks. Go to **File → Board Setup → Design Rules → Net Classes** and set the **Default** class:
+
+- **Clearance:** 0.2 mm
+- **Track width:** 0.25 mm
+
+JLCPCB can go down to 0.1 mm for both, so this leaves plenty of room. For power (+3V3, GND, +BATT), 0.5 mm is better where it fits: add it under **Pre-defined Sizes** in the same window, and pick it from the track width menu at the top before you route.
+
+Then open **Constraints** in the same window and set **Minimum annular width** to 0.18 mm. That's the thinnest ring of copper JLCPCB allows around a hole, so KiCad will now warn you before the factory does.
 
 ### Defining the Board Outline
 
-You'll notice a white outline surrounding the entire board. This is the **Edge Cuts** layer, which defines the physical boundary where the PCB will be cut.
+The outline around the board in my picture is the **Edge Cuts** layer, which defines the physical boundary where the PCB will be cut. Yours is empty until you draw it.
 
-This is done by modifying the `Edge.Cuts` layer on the right side. There are many ways to do this, such as manually drawing it with the given menu.
+**First board? Keep it simple:** select the `Edge.Cuts` layer on the right, pick the rectangle or circle tool, and draw one closed shape. An outline with a gap in it can't be made.
 
-I found the default outline options limiting and wanted to create something more complex. To do this, I:
+**Want a special shape?** I found the default outline options limiting and wanted to create something more complex. To do this, I:
 
 1. Drew out the edge cuts layer. I just did this on figma, you can do this anywhere!!!
 2. Converted the image into a DXF file using an image-to-DXF converter.
-3. Imported the DXF file into KiCad.
+3. Imported the DXF file into KiCad (**File → Import → Graphics**), on the `Edge.Cuts` layer.
 4. Created a 100×100 mm box as a reference.
 5. Used the measuring tool to determine the correct scale.
 6. Scaled the outline down so it fit within 100 mm.
@@ -255,9 +361,24 @@ You can also use the kicad tools on the right to draw a barrier, they work well!
 
 ![](https://cdn.hackclub.com/019d6fd1-62ad-753b-81ce-07980f6496e3/image.png)
 
+### Add Mounting Holes
+
+These are the holes for the screws that hold your board in the case. They're the circles in my picture above.
+
+1. Press **A** in the PCB editor and search for `MountingHole_3.2mm_M3`. It fits M3 screws.
+2. Place at least two, far apart. Four is sturdier.
+3. Keep other parts and tracks at least 3 mm away from them, so the screw heads fit.
+4. Right-click each one, open **Properties**, and turn on **Not in schematic**. Otherwise **F8** may remove it.
+
 ### Component Placement
 
 **First, I laid my PCB out in a 100×100 box.**
+
+Before you move things around, think about the case:
+
+- The **USB-C port** must be at the edge of the board, facing out, or you can't plug it in.
+- The **screen and buttons** go on the front. The XIAO and buzzer can go on the back: press **F** while one is selected to flip it. **Don't solder it on the other side later**, because its pins would be mirrored.
+- If you use WiFi or Bluetooth, the C3 needs its small **antenna** (it comes in the box) plugged in. Leave room for it in the case.
 
 Place all of your components inside the board outline. Move components to shorten **ratlines**, which are the straight blue lines.
 
@@ -294,7 +415,7 @@ KiCad uses a **cleaner 2-pin representation**:
 
 ![KiCad button symbol](https://cdn.hackclub.com/019d64e4-065a-7b78-947d-76c2c4166b31/image.png)
 
-When imported, EasyEDA's pins 1 and 2 map to opposite footprint pads, but on a tactile switch they're on the **same physical side** (internally shorted). This means pads that should be electrically separated end up sharing a net, and the button does nothing because one side is permanently shorted to itself.
+KiCad's `SW_Push` has only pins 1 and 2, so it uses only pads 1 and 2 of the footprint. But inside this switch, pads 1 and 2 are the **same side** (internally shorted). This means pads that should be electrically separated end up sharing a net, and the button looks pressed all the time, because its pin is always connected to GND.
 
 | EasyEDA pins |  Physical side   | KiCad net |
 | :----------: | :--------------: | :-------: |
@@ -319,8 +440,8 @@ These confirm that **pads 1 and 2 are shorted** (Side A) and **pads 3 and 4 are 
 
 Renumber the footprint pads to match the correct mapping:
 
-- Pads **1 and 2** (same physical side) → renumber both to **`1`**
-- Pads **3 and 4** (other physical side) → renumber both to **`2`**
+- Pads **1 and 2** (the top two) → renumber both to **`1`**
+- Pads **3 and 4** (the bottom two) → renumber both to **`2`**
 
 1. Double-click the footprint in the PCB editor and click **Edit Library Footprint**.
 
@@ -334,7 +455,7 @@ Renumber the footprint pads to match the correct mapping:
 
 ### Applying the Fix
 
-1. Go to **Tools > Update Footprint from Library**.
+1. Go to **Tools > Update Footprints from Library**.
 
 ![Update Footprint from Library menu](https://cdn.hackclub.com/019d64f9-6a84-7663-a0b4-69b215dbb021/image.png)
 
@@ -346,31 +467,37 @@ The footprint will refresh with the corrected pad numbering: one net on Side A, 
 
 ![](https://cdn.hackclub.com/019d6529-b11d-7d96-830f-c7431f1d8092/image.png)
 
-We do something similar to the XIAO footprint.
+## The XIAO's Battery Pads
+
+**No battery? Skip this section.**
+
+The battery pads are under the XIAO, where a soldering iron can't reach. So we turn them into holes: you melt solder in from the other side of the board.
+
+This is the footprint before the change. Pads **21** and **22** are the battery pads:
 
 ![Xiao](https://files.catbox.moe/5e2aze.png)
 
-Double click each BAT pad, set it to through-hole (THT), and give it a drill diameter of 0.889mm.
+1. Double-click the XIAO, then click **Edit Library Footprint**, like you did for the button.
+2. Double-click pad **21**. Change **Pad type** to **Through-hole**, and set the hole size to **0.6 mm**.
+3. Do the same for pad **22**.
+4. Press `Ctrl+S`, then use **Tools → Update Footprints from Library**.
 
-![Fixing Footprint](https://cdn.hackclub.com/019dae19-2ecf-7620-a4d3-4fd2b2442dec/recording_2026-04-20_232848.gif)
+> **Use 0.6 mm, not bigger.** The pad is only 1.1 mm wide, and JLCPCB wants at least 0.18 mm of copper around a hole (0.25 mm is better). A 0.6 mm hole leaves exactly 0.25 mm.
 
-You may also notice that similar to the buttons, the pin numbers are wrong according to the official Seeed diagram:
+**Don't change the pad numbers.** An older version of this guide told you to. Seeed has since fixed its symbol, so the numbers already match, and changing them would connect your battery backwards. Check yours on the PCB:
 
-![Footprints](https://files.seeedstudio.com/wiki/XIAO_WiFi/back-label-6.png)
+- Pad **21** shows **+BATT**
+- Pad **22** shows **GND**, and it's the one closer to the USB-C port
 
-Fix the pin numbers to match. Keep in mind that the footprint is mirrored, so if it helps, temporarily move it to the back layer so it is orientated the same way as the diagram.
+That matches Seeed's drawing of the bottom of the board, where **−** is closer to the USB-C port:
 
-Here are some useful diagrams!
+![Bottom of the XIAO ESP32-C3](https://files.seeedstudio.com/wiki/XIAO_WiFi/back-label-6.png)
 
-![](https://cdn.hackclub.com/019e9092-784f-741c-8e92-4dabde84ffb6/image.png)
+Here are the pins on both sides, if you need them. You're looking at the bottom of the board in the second picture, so left and right are swapped:
 
-![](https://cdn.hackclub.com/019e9092-573a-7d08-a428-c32b4c5da3f0/image.png)
+![XIAO ESP32-C3 pins, front](https://cdn.hackclub.com/019e9092-784f-741c-8e92-4dabde84ffb6/image.png)
 
-Here is the final result:
-
-![Final result](https://user-cdn.hackclub-assets.com/019dae24-0e74-7c16-9f29-a181bbd5ce82/image.png)
-
-Save and update your PCB from schematic when done!
+![XIAO ESP32-C3 pins, back](https://cdn.hackclub.com/019e9092-573a-7d08-a428-c32b4c5da3f0/image.png)
 
 ---
 
@@ -395,6 +522,8 @@ Now it's time to route the PCB! Hit **X** on your keyboard and click anything wi
 
 ![Routing example](https://cdn.hackclub.com/019c5460-5bb4-737a-8875-2d15ef8f3715/image.png)
 
+> **Tip:** Use a [ground plane](https://www.kicadtips.com/how-to/make-a-ground-plane) to help with routing and to reduce noise. That's what the red and blue layers are for! Press **Ctrl+Shift+Z**, choose the **GND** net and both copper layers, draw around your whole board, then press **B** to fill it. All your GND pads get connected, so you have fewer tracks to draw. Press **B** again whenever you move something.
+
 **Key routing shortcuts:**
 
 - **X**: Start routing a trace
@@ -412,13 +541,11 @@ What is a via?
 
 > A via is a small plated hole that connects a copper trace on one layer of the board to a trace on another layer. Think of it as a tiny tunnel through the PCB. You use them when you can't route a trace on one side because another trace is in the way. Press **V** while routing to drop a via and continue the trace on the other side.
 
-Your routing is complete!
+Done? Look at the bottom of the window: the number of **unrouted** connections should be **0**. Your routing is complete!
 
 ![Ground plane](https://cdn.hackclub.com/019dafaa-d994-786e-ba6d-d783085a964c/screenshot_2026-04-21_061717.png)
 
 > **Tip:** Place everything based on what shortens the blue lines, and what makes them not cross!
-
-> **Tip:** Use a [ground plane](https://www.kicadtips.com/how-to/make-a-ground-plane) to help with routing and to reduce noise. That's what the red and blue layers are for! It's not necessary, but looks nice and is easy to set up!
 
 > **Note:** You may notice [stitching vias](https://resources.altium.com/p/everything-you-need-know-about-stitching-vias) in my board (the small holes scattered across the ground plane). **You do NOT need to add these.** They are completely optional for a board like this!
 >
@@ -429,6 +556,14 @@ Your routing is complete!
 ## Customization
 
 You may have already added some text and art to customize your board like me. If not, you can click **F.Silkscreen** and use the text tool.
+
+**Add these labels, even if you skip the art.** You'll need them when you solder:
+
+- **`GND`** next to pin 1 of the screen
+- **`+`** next to pad 1 of the buzzer (the pad connected to `D10`)
+- **`+` and `-`** next to the battery connector, if you have one. **`+` is the pad that shows +BATT.** A battery plugged in backwards can catch fire, so check this twice.
+
+Put each label on the same side as the part (`F.Silkscreen` is the front, `B.Silkscreen` is the back).
 
 ![Sample text](https://cdn.hackclub.com/019c546c-c7b1-7df9-b96b-68dae071b550/image.png)
 
@@ -446,7 +581,16 @@ Your board is now beautiful!
 
 ![DRC](https://cdn.hackclub.com/019c5876-0777-7c3f-9817-931007221588/27ae0765082623ea2988bbe01ce8cb8a4012b0b8_image.webp)
 
-Using the output, correct any errors. This can be confusing, so remember: you can always ask for help!
+Go to **Inspect → Design Rules Checker** and click **Run DRC**. This can be confusing, so remember: you can always ask for help!
+
+**Must be fixed:**
+
+- Anything under **Unconnected Items**: a track is missing.
+- Every **error** about clearance, shorts, holes or the board edge.
+- `Annular width` errors on the screen's four corner holes. They were imported as metal-plated holes with no metal around them. Open the screen in the footprint editor, and change those four pads to **NPTH, Mechanical**. Press **Ctrl+S**, then use **Tools → Update Footprints from Library** and run DRC again.
+- `Footprint has malformed courtyard` on the buzzer. It's a small mistake in the imported outline and doesn't affect the board: right-click the message and exclude it.
+
+**Usually fine:** silkscreen warnings (`Silkscreen clipped by...`, `Silkscreen overlap`). Part of your text or art may not get printed, but the board still works.
 
 What are common DRC errors?
 
@@ -468,158 +612,29 @@ In the PCB editor, click **View → 3D Viewer** to see your finished work!
 
 ---
 
-## Add Your Files to Your GitHub Repo
+## Export Your Files
 
-Now it is time to order your board. Get the following files from your project:
+Your board is designed! **Don't order it yet:** you get the money after your design is approved. For now, save these for your repo:
 
-- **A screenshot of your 3D view**
-  - In PCB Editor: **View → 3D Viewer → Edit → Copy 3D Image**
-- `.kicad_pro` (KiCad project file)
-- `.kicad_sch` (schematic)
-- `.kicad_pcb` (PCB layout)
-- **Your Gerber files** (see below)
+1. **A picture of your board.** In the PCB editor: **View → 3D Viewer**, then **File → Export Image** (or just take a screenshot).
+2. **A 3D model of your board, for the case.** In the PCB editor: **File → Export → STEP / GLB / BREP / XAO / PLY / STL**. Choose **STEP**, and keep **Export components** and **Substitute similarly named models** turned on. Without the second one, your screen, buttons and buzzer will be missing.
+3. **Your Gerber files.** These are what the factory uses to make your board.
 
 How do I export Gerber files?
 
 > 1. In your PCB editor: **File → Fabrication Outputs → Gerbers (.gbr)**
 > 2. Set an output folder (e.g., a new "Gerbers" folder)
-> 3. Select necessary layers (generally already selected)
+> 3. Check that these layers are ticked: `F.Cu`, `B.Cu`, `F.Mask`, `B.Mask`, `F.Silkscreen`, `B.Silkscreen` and `Edge.Cuts`
 > 4. Click **Plot**
-> 5. Click **Generate Drill Files**
-> 6. Zip the resulting files for your manufacturer
+> 5. Click **Generate Drill Files**, then generate them into the **same folder**. Without them, your board comes with no holes!
+> 6. Zip the whole folder
 >
-> Gerber files are the industry-standard format that PCB manufacturers use to fabricate your board. They contain the copper layers, silkscreen, solder mask, drill locations, and board outline.
+> Gerber files are the industry-standard format that PCB manufacturers use to fabricate your board. They contain the copper layers, silkscreen, solder mask and board outline. The drill files say where the holes go.
+
+Changed your board after this? Export all three again, so your files match.
 
 ---
 
-## Upload Your Files to GitHub
+## Next: the Case
 
-Go back to the GitHub repo you created at the start. Click **Add File → Upload files**.
-
-Drag in your:
-
-- Screenshot of your 3D view
-- `.kicad_pro` (KiCad project file)
-- `.kicad_sch` (schematic)
-- `.kicad_pcb` (PCB layout)
-- Gerbers (zipped)
-
-You should have downloaded all of these in the previous step.
-
-Click to commit your changes.
-
-### Edit Your README
-
-Finally, edit your README to include the submission requirements:
-
-- A short description of what your project is
-- A couple sentences on why you made the project
-- A couple sentences on how to use your project
-
-**Pictures of your project:**
-
-- A screenshot of a full 3D model of your project
-- A screenshot of your PCB, if you have one
-- A wiring diagram, if you're doing any wiring that isn't on a PCB
-
-**A BOM (Bill of Materials) in table format at the end of the README, with links.**
-
-> **NOTE:** Every project you submit must have a project photo in its README.
-
----
-
-## Getting a JLCPCB Price
-
-Go to [jlcpcb.com](https://jlcpcb.com/) and make an account. Then, add your Gerber file for the instant quote.
-
-![JLCPCB upload](https://cdn.hackclub.com/019c5535-24e8-75f6-b7c0-adec3e312dc5/baaa0ca887d51110c30cba9d862968acbef618f8_image.webp)
-
-### Settings
-
-You should keep the default settings for everything. The only thing you should/can change is the **PCB Color**. I did black as seen below:
-
-![PCB color](https://cdn.hackclub.com/019d69c3-8a8d-72bd-b620-ac8daa1d780e/image.png)
-
-For high-spec options, also keep the default. **Do not** click PCB assembly!
-
-![High-spec options](https://cdn.hackclub.com/019c5535-28a4-787e-8bf4-ba4fcbce1653/053061912ca84c66c46323ccef5b12cb71c7d721_image.webp)
-
-Once you have successfully _not_ changed any of the settings (except the board color), on the right, change the shipping method to **Global Standard Direct** (or **Air Registered Mail** if it is cheaper).
-
----
-
-## Designing the Case
-
-Export the PCB from KiCad into your CAD platform! For me, this is Onshape.
-
-**Check [this amazing onshape tutorial](https://www.youtube.com/watch?v=d4QzBdcQoe0&list=PLGqRUdq5ULsMDOxmu10AGPDIOkzNYu7D7&index=2)!**
-
-I googled and found headers! I found this from [here](https://www.3dcontentcentral.com/download-model.aspx?catalogid=171&id=1025256)!
-
-I then experimented with the CAD a lot. I used revolve, but it did not look nice and was hard to use. I also tried multiple placements for the battery and found it was optimal if it's placed vertically.
-
-To make these, I created a sketch by clicking the sketch button in the upper-left-hand side and made multiple shapes that include tolerance and my shell size.
-
-![](https://cdn.hackclub.com/019c5c8f-7d48-7dc5-9f80-8dcef93f84e0/image.png)
-
-![](https://cdn.hackclub.com/019c5985-794b-78d8-bbec-b885edabe178/image.png)
-
-![](https://cdn.hackclub.com/019c5983-207f-747f-b33a-d92806aac17e/image.png)
-
-I also decided to change the PCB to add the vibration motor to the back and raise the screen!
-
-From
-
-![](https://cdn.hackclub.com/019c59d1-a434-7b99-a5bf-7d486ab388f6/image.png)
-
-to
-
-![](https://cdn.hackclub.com/019c59cf-3ea1-7c97-8367-5ef8e0558b2a/image.png)
-
-My headers overlapped with the buzzer, so I decided to reposition the buzzer to the middle of the board! The gap between the LCD and the headers should give me enough space!
-
-![example](https://cdn.hackclub.com/019c5a0c-fc35-7127-b439-55fb132f13c3/image.png)
-
-I made the back portion with 3D-printed standoffs and added large fillets to round the edges. I made the top part and added some tolerance between the top of the plate and the bottom of the top half of the case!
-
-![](https://cdn.hackclub.com/019c5c85-9499-7b71-b5ed-3d3325909b62/image.png)
-
-I added a hole for the battery and a hole for the USB-C. Generally, there may be issues printing this, but for this small amount of bridging there shouldn't be any issues!
-
-I also made sure to add an offset to the USB C! The USB-C I measured with my calipers was 7 mm x 13 mm about, would reccomend making it bigger just in case by ~ 1 mm. If you have a 3d printer, you can just test values yourself! My values worked for me (12.5 x 7.5 mm, athough they are pretty tight, **I would def make it a little bigger**)
-
-![](https://cdn.hackclub.com/019c5c85-ee74-7721-ab42-03937224ebe6/image.png)
-
-![](https://cdn.hackclub.com/019c5c87-d8d2-7de5-bc94-b7690c845c4c/image.png)
-
-Finally, I used the section view tool to confirm that there is no overlapping:
-
-![](https://cdn.hackclub.com/019c5c89-1791-78d6-9b35-902744dcb72a/image.png)
-
-Now, my design is finished! I uploaded all necessary files to my GitHub repo.
-
-**Note: Design is an iterative process. I spent about 20+ hours manually adjusting everything to look as pretty as possible! But don't worry, #tamagotchi is here to guide you! This is a normal process and you are not alone.**
-
-I recommend **not** following the above 1:1; this was my process, and it will differ greatly from yours!
-
-I also recommend checking my [Onshape](https://cad.onshape.com/documents/fa5791d8e7f345b436054923/w/ad8e09905eb572b0a8a40e9d/e/e81f06aa82a76dd04f8e6832?renderMode=0&uiState=6990af61d8ec4667253f72ea) for inspiration! Check my feature tree and see my iterations yourself.
-
-> **A Note:**
->
-> This project took me way longer than expected, and that's completely normal.
->
-> My 3D printer wouldn't connect to the network, then had config issues once it did. I spent hours trying to flash my XIAO to the wrong COM port before realizing the flashing process had changed. A button stopped working after soldering, and while trying to fix it I accidentally shorted something on the XIAO, which took a few more hours to debug and desolder.
->
-> None of this means you did something wrong. You got this!
->
-> The biggest thing I learned: if you're stuck on something that feels like it's eating hours with no end in sight, it's often faster to find a completely different approach than to keep pushing through. Flashing not working? Try a different method. Component not desoldering cleanly? Maybe there's a workaround that doesn't require removing it at all. The path forward usually exists, it just might not be the one you started on.
->
-> You've got the whole #tamagotchi community to ask for help :D
-
-Enjoy making :D!
-
----
-
-## Next: Firmware
-
-Ready to bring your Tamagotchi to life? Head over to the [Firmware Setup Tutorial](/docs/guide/firmware) to program your board with Arduino IDE.
+Go to [Designing the Case](/docs/guide/case).

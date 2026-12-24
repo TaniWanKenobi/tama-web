@@ -4,6 +4,10 @@
   <small><em>Made by @TaniWanKenobi</em></small>
 </div>
 
+**Before this page:** finish your [schematic](/docs/guide/hardware), so you know which pin goes to which part.
+
+You can write **and test** all of this before you own any parts. Steps 1 to 16 write the code, Step 17 checks it, and Step 18 runs it in a simulator. You'll upload it to the real board in [Ordering and Building](/docs/guide/build).
+
 First, install the [Arduino IDE](https://www.arduino.cc/en/software/).
 
 <details>
@@ -56,6 +60,9 @@ ESP32 support isn't included by default, so you need to add Espressif's board pa
 
 1. After installation, go to **Tools > Board > esp32**.
 2. Select your board model: `XIAO_ESP32C3`.
+3. Got the board already? Plug it in and pick its port in **Tools > Port**. If not, skip the port for now.
+
+> **Using a XIAO ESP32-C6?** Pick `XIAO_ESP32C6` instead. The code below stays the same, because it uses the names printed on the board (`D0`, `D1`...), which are in the same places on both.
 
 <details>
 <summary>Why does the board selection matter?</summary>
@@ -83,7 +90,9 @@ In **Sketch > Include Library > Manage Libraries**, install:
 
 ## Step 5: Create the Project
 
-Create a new Arduino sketch: **File > New Sketch**, then save it as `Tamagotchi.ino`.
+Create a new Arduino sketch: **File > New Sketch**, then save it as `Tamagotchi` in your repo's `firmware` folder. Arduino makes a `Tamagotchi` folder with `Tamagotchi.ino` inside. Keep them together, because the names must match.
+
+Delete the code that's already in it. In the steps below, paste each block **under the one before it**, in the same file.
 
 <details>
 <summary>What is a .ino file?</summary>
@@ -98,32 +107,25 @@ Arduino treats <code>.ino</code> as C++. The IDE adds <code>Arduino.h</code> and
 
 Before writing any code, open your `.kicad_sch` and confirm each component's connections to the MCU. Your pin mappings in firmware must match the schematic.
 
-Trace each component to the MCU and record the GPIO number. KiCad shortcut: click a wire and press **`** (backtick) to highlight the net.
+Follow each wire from the part to the XIAO, and write down the pin's name, like `D4`. KiCad shortcut: click a wire and press **`** (backtick) to highlight the net.
 
 ### My Results
 
-Example pin mapping from my schematic (yours will differ):
+This is what you get if you followed the [Hardware Guide](/docs/guide/hardware). Yours may differ:
 
-**Buttons** (active-low: one side to GND, other side to MCU → reads `LOW` when pressed):
+| Part | Its pin | XIAO pin name | Pin number | GPIO on the C3 |
+| --- | --- | --- | --- | --- |
+| SW1 (right) | one side, other side to GND | `D0` | 1 | GPIO2 |
+| SW2 (middle) | one side, other side to GND | `D1` | 2 | GPIO3 |
+| SW3 (left) | one side, other side to GND | `D2` | 3 | GPIO4 |
+| Screen | SDA | `D4` | 5 | GPIO6 |
+| Screen | SCL | `D5` | 6 | GPIO7 |
+| Buzzer | + (− goes to GND) | `D10` | 11 | GPIO10 |
 
-| Button | MCU Pin | GPIO  |
-| ------ | ------- | ----- |
-| SW1    | Pin 1   | GPIO0 |
-| SW2    | Pin 2   | GPIO1 |
-| SW3    | Pin 3   | GPIO2 |
+- **Buttons are active-low:** a button reads `LOW` when it's pressed.
+- **The screen's I2C address** is `0x3C`. The [datasheet](https://www.lcsc.com/datasheet/C5248080.pdf) writes it as `0x78`, which is the same address in another format.
 
-**OLED Display** (I2C address is usually `0x3C`, check your datasheet):
-
-| OLED Pin | MCU Pin | GPIO   |
-| -------- | ------- | ------ |
-| SDA      | Pin 5   | GPIO22 |
-| SCL      | Pin 6   | GPIO23 |
-
-**Buzzer** (positive terminal tied 3.3V to GPIO **sinks** current, so `LOW` = ON):
-
-| Buzzer Pin | MCU Pin | GPIO   |
-| ---------- | ------- | ------ |
-| Signal     | Pin 10  | GPIO20 |
+> **Always use the `D` names in your code, not the numbers.** `D0` is GPIO2 on the C3, but GPIO0 on the C6. If you write `0` or `2`, your code only works on one of them. The `D` name is right on both.
 
 <details>
 <summary>How do I know if my buzzer is active or passive?</summary>
@@ -138,7 +140,7 @@ Example pin mapping from my schematic (yours will differ):
 
 ### Turn Your Results into Code
 
-Define the GPIOs at the top of your sketch:
+This is how your table looks as code. **Don't paste this one**, Step 7 has the version we use:
 
 ```cpp
 // Buttons (traced from schematic)
@@ -154,7 +156,7 @@ Define the GPIOs at the top of your sketch:
 #define BUZZER D10  // Buzzer signal (XIAO pin 11); other leg to GND
 ```
 
-Use the GPIO numbers from your schematic. If these `#define`s don't match your wiring, the firmware will compile but the hardware won't behave correctly.
+Use the pin names from your schematic. If these `#define`s don't match your wiring, the firmware will compile but the hardware won't behave correctly.
 
 ---
 
@@ -186,8 +188,8 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 - `SCREEN_WIDTH` / `SCREEN_HEIGHT` match the 0.96" OLED resolution (128x64 pixels).
 - `OLED_RESET` is set to `-1` because our OLED does not have a dedicated reset pin.
 - `Adafruit_SSD1306 display(...)` creates the display object we'll use to draw everything.
-- `BTN_LEFT`, `BTN_MIDDLE`, `BTN_RIGHT` are the GPIO pins connected to the buttons. Set these to match your schematic.
-- `BUZZER_PIN` is the GPIO connected to the buzzer.
+- `BTN_LEFT`, `BTN_MIDDLE`, `BTN_RIGHT` are the pins connected to the buttons. Set these to match your schematic.
+- `BUZZER_PIN` is the pin connected to the buzzer.
 
 <details>
 <summary>What if my buttons are on different pins?</summary>
@@ -346,7 +348,7 @@ void updatePet() {
 
 ## Step 12: Reading Button Input
 
-The buttons are wired active-low. Read them with [`digitalRead()`](https://docs.arduino.cc/language-reference/en/functions/digital-io/digitalRead/) and debounce to prevent repeated triggers.
+The buttons are wired active-low. Read them with [`digitalRead()`](https://docs.arduino.cc/language-reference/en/functions/digital-io/digitalread/) and debounce to prevent repeated triggers.
 
 ```cpp
 unsigned long lastButtonPress = 0;
@@ -375,7 +377,7 @@ void checkButtons() {
 **Notes:**
 
 - `unsigned long lastButtonPress = 0;` tracks the last time any button was pressed, used for debouncing.
-- `if (millis() - lastButtonPress < 200) return;` is **debouncing**. Physical buttons "bounce" (make and break contact rapidly) when pressed, which can register as multiple presses. By ignoring any press within 200ms of the last one, we ensure one press = one action.
+- `if (millis() - lastButtonPress < 200) return;` is **debouncing**. Physical buttons "bounce" (make and break contact rapidly) when pressed, which can register as multiple presses. By ignoring any press within 200ms of the last one, a normal press counts once. If you hold the button down, the action repeats.
 - `digitalRead(BTN_LEFT) == LOW` reads the pin state. Because the buttons are active-low, `LOW` means the button is currently being pressed.
 - `currentScreen = SCREEN_FEED;` sets the state but doesn't act on it. The actual logic runs in Step 13, keeping input detection and action execution separate.
 - [`tone(BUZZER_PIN, 1000, 50);`](https://docs.arduino.cc/language-reference/en/functions/advanced-io/tone/) plays a short beep (1000Hz for 50ms) as audible feedback.
@@ -518,7 +520,7 @@ const unsigned char PROGMEM petSleep[] = {
   0b00011111, 0b11111000,
   0b00100000, 0b00000100,
   0b01000000, 0b00000010,
-  0b01001111, 0b01110010,
+  0b01001110, 0b01110010,
   0b01000000, 0b00000010,
   0b01000000, 0b00000010,
   0b01000000, 0b00000010,
@@ -625,7 +627,7 @@ void loop() {
   updatePet();          // 2. Update state over time
   handleScreenLogic();  // 3. Process actions
   render();             // 4. Display results
-  delay(100);           // 5. Short pause
+  delay(20);            // 5. Short pause
 }
 ```
 
@@ -637,10 +639,93 @@ void loop() {
 2. **Update**: Decay stats based on elapsed time.
 3. **Logic**: Execute the selected action (feed/play/sleep), return to main.
 4. **Render**: Draw the frame.
-5. **Pause**: `delay(100)` limits refresh rate while keeping input responsive.
+5. **Pause**: `delay(20)` gives the chip a short rest. Keep it short, or it can miss a quick press.
 
 <details>
 <summary>What is a game loop?</summary>
 
 <p>This is a standard <a href="https://gameprogrammingpatterns.com/game-loop.html">game loop</a> pattern (input → update → render), common in interactive programs.</p>
 </details>
+
+---
+
+## Step 17: Check Your Code
+
+Click the **✓ (Verify)** button in the top left. Arduino builds your code without uploading it, so you don't need a board. The first time takes a few minutes.
+
+**Worked?** You'll see how much storage the sketch uses. Commit it!
+
+**Got red text?** Scroll up to the **first** line that says `error:`. Fix that one, then try again, because one mistake can cause many errors.
+
+| Error | What it usually means |
+| --- | --- |
+| `Adafruit_SSD1306.h: No such file or directory` | The library isn't installed (Step 4). |
+| `'D0' was not declared in this scope` | The wrong board is selected (Step 3). |
+| `expected ';' before...` | A `;` is missing on the line above. |
+| `redefinition of...` | You pasted the same block twice. |
+
+## Step 18: Test It Without Parts
+
+[Wokwi](https://wokwi.com) is a free simulator that runs in your browser. It has the XIAO ESP32-C3, a screen, buttons and a buzzer.
+
+1. Open a [new ESP32 project](https://wokwi.com/projects/new/esp32).
+2. Delete the example code in the `sketch.ino` tab, and paste your whole sketch.
+3. Open the `diagram.json` tab, delete what's there, and paste the text below. It describes the same wiring as the Hardware Guide.
+4. Open the **Library Manager** tab, click **+**, and add **Adafruit SSD1306** and **Adafruit GFX Library**.
+5. Click the green **play** button.
+
+```json
+{
+  "version": 1,
+  "author": "",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-c3", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "board-ssd1306", "id": "oled", "top": 0, "left": 130, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "btnRight", "top": 150, "left": 220, "attrs": { "color": "green", "label": "Right" } },
+    { "type": "wokwi-pushbutton", "id": "btnMiddle", "top": 150, "left": 130, "attrs": { "color": "blue", "label": "Middle" } },
+    { "type": "wokwi-pushbutton", "id": "btnLeft", "top": 150, "left": 40, "attrs": { "color": "red", "label": "Left" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": -20, "left": -130, "attrs": { "volume": "0.1" } }
+  ],
+  "connections": [
+    [ "oled:GND", "esp:GND", "black", [] ],
+    [ "oled:VCC", "esp:3V3", "red", [] ],
+    [ "oled:SCL", "esp:D5", "orange", [] ],
+    [ "oled:SDA", "esp:D4", "blue", [] ],
+    [ "btnRight:1.l", "esp:D0", "green", [] ],
+    [ "btnRight:2.l", "esp:GND", "black", [] ],
+    [ "btnMiddle:1.l", "esp:D1", "blue", [] ],
+    [ "btnMiddle:2.l", "esp:GND", "black", [] ],
+    [ "btnLeft:1.l", "esp:D2", "red", [] ],
+    [ "btnLeft:2.l", "esp:GND", "black", [] ],
+    [ "bz:2", "esp:D10", "purple", [] ],
+    [ "bz:1", "esp:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}
+```
+
+You should see "Tamagotchi Init...", then your pet and three bars. Click a button and watch its bar go up.
+
+**Used different pins?** Change them in the `connections` part. **Added a part?** Look for it in [Wokwi's docs](https://docs.wokwi.com/).
+
+A simulator can't check your wiring on the PCB, only your code. Your real board still needs the same pins.
+
+## Step 19: Make It Yours
+
+The code above is a starting point. **A copy of it won't be approved**, so change what your pet is and does. Some ideas, from easy to hard:
+
+- Draw your own sprites (Step 14).
+- Show the `petSleep` face while your pet sleeps. The code above defines it but never uses it!
+- Make the pet age, grow up or evolve.
+- Make happy and sad sounds with [`tone()`](https://docs.arduino.cc/language-reference/en/functions/advanced-io/tone/). This buzzer is loudest around 4000 Hz.
+- Add a mini-game.
+- Save the pet when the power goes off, with [Preferences](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/preferences.html).
+
+Write what you changed in your journal, and why.
+
+---
+
+## Next
+
+Go to [Submitting](/docs/guide/submit).

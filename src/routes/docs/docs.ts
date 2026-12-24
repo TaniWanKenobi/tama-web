@@ -14,8 +14,13 @@ export const DOCS: (DocPage | DocGroup)[] = [
   {
     title: "Guide",
     children: [
+      { title: "Before You Start", path: "guide/start" },
+      { title: "Choosing Parts", path: "guide/parts" },
       { title: "Hardware Guide", path: "guide/hardware" },
+      { title: "Designing the Case", path: "guide/case" },
       { title: "Firmware Guide", path: "guide/firmware" },
+      { title: "Submitting", path: "guide/submit" },
+      { title: "Ordering and Building", path: "guide/build" },
     ],
   },
 ];

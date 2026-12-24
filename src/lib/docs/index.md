@@ -4,11 +4,11 @@ Design your own tamagotchi: the circuit board, the case and the firmware. Ship t
 
 ## How it works
 
-1. **Design it.** Follow the [Hardware Guide](/docs/guide/hardware) for the PCB and the case, then the [Firmware Guide](/docs/guide/firmware) for the code. Make it yours: a new shape, a new pet, new features.
+1. **Design it.** Start with [Before You Start](/docs/guide/start), then follow the guide page by page: parts, PCB, case, firmware. Make it yours: a new shape, a new pet, new features.
 2. **Journal as you go.** Keep a `JOURNAL.md` in your repo with what you did, why, and screenshots. See [On Journaling](/docs/journaling). Your journal is how we count your hours.
-3. **Ship it.** Put everything in a public GitHub repo and submit it with the form. See [Rules](/docs/submission-guidelines).
+3. **Ship it.** Put everything in a public GitHub repo and submit it with the form. See [Submitting](/docs/guide/submit) and the [Rules](/docs/submission-guidelines).
 4. **Get funded.** Once your design is approved, you get a grant card for the parts and the PCB. See [Project Funding](/docs/funding).
-5. **Build it!** Solder it, print the case, flash the firmware, and show it off in #tamagotchi.
+5. **Build it!** Order it, solder it, print the case, flash the firmware, and show it off in #tamagotchi. See [Ordering and Building](/docs/guide/build).
 
 ## Who can join
 

@@ -14,7 +14,7 @@ No journal, or a thin one, means fewer approved hours.
 
 ## Where to journal
 
-Add a file called `JOURNAL.md` to the root of your project's repo. Write a new entry each time you work on it, newest at the bottom, and commit as you go. Your commit history should tell the same story as your journal.
+Add a file called `JOURNAL.md` to the top folder of your project's repo. (No repo yet? [Before You Start](/docs/guide/start) shows how to make both.) Write a new entry each time you work on it, newest at the bottom, and commit as you go. Your commit history should tell the same story as your journal.
 
 Start each entry with the date and how long you worked:
 
@@ -63,4 +63,4 @@ Why these parts? How did you route it? What does the case do? How do you know it
 
 ✅ **Good:**
 
-> **Jan 6 · 3 hours.** Moved the buttons from the right side to under the screen so it's easier to hold with one hand. That broke my routing: the BTN2 trace now crossed the screen's SDA line, so I moved BTN2 to D3 and rerouted it on the back layer (screenshot). DRC then complained the trace was 0.15 mm, under JLCPCB's minimum, so I widened it to 0.25 mm. Next: the case cutout for the new button spot.
+> **Jan 6 · 3 hours.** Moved the buttons from the right side to under the screen so it's easier to hold with one hand. That broke my routing: the BTN2 trace now crossed the screen's SDA line, so I moved BTN2 to D3 and rerouted it on the back layer (screenshot). DRC then complained the trace was 0.15 mm, under the 0.2 mm minimum I'd set, so I widened it to 0.25 mm. Next: the case cutout for the new button spot.
