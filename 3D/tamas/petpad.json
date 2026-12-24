@@ -1,0 +1,109 @@
+{
+  "id": "petpad",
+  "name": "PetPad",
+  "step_url": "https://raw.githubusercontent.com/Videocraft10/PetPad/main/CAD%20Files/Videocraft%20PetPad.step",
+  "tol_linear": 0.08,
+  "tol_angular": 0.4,
+  "drop": [
+    "BOSS-EXTRUDE",
+    "/MIRROR2:",
+    "SKTAAAE010",
+    "U\\.FL-R-SMT"
+  ],
+  "buttons": [
+    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:2/",
+    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:1/",
+    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:3/"
+  ],
+  "styles": {
+    "/Top Case:1$": {
+      "color": "#8f78db",
+      "roughness": 0.45
+    },
+    "/Bottom Case:1/=>": {
+      "color": "#52b8c6",
+      "roughness": 0.45
+    },
+    "Screw": {
+      "color": "#c9cdd2",
+      "metallic": 1.0,
+      "roughness": 0.35
+    },
+    "/Battery:1$": {
+      "color": "#b9bcc2",
+      "metallic": 1.0,
+      "roughness": 0.4
+    },
+    "OLED.*:1_6$": {
+      "color": "#07080a",
+      "roughness": 0.15
+    },
+    "OLED.*:1_5$": {
+      "color": "#16171a",
+      "roughness": 0.3
+    },
+    "OLED.*:1_[124]$": {
+      "color": "#26282c",
+      "roughness": 0.4
+    },
+    "OLED.*:1_3$": {
+      "color": "#1d3f86",
+      "roughness": 0.5
+    },
+    "OLED.*:1_7$": {
+      "color": "#c08a2e",
+      "roughness": 0.5
+    },
+    "Tamagotchi_soldermask": {
+      "color": "#1d4d36",
+      "roughness": 0.45
+    },
+    "Tamagotchi_PCB": {
+      "color": "#1d4d36",
+      "roughness": 0.45
+    },
+    "_copper": {
+      "color": "#c9a25a",
+      "metallic": 1.0,
+      "roughness": 0.35
+    },
+    "_silkscreen": {
+      "color": "#f2f2ee",
+      "roughness": 0.6
+    }
+  },
+  "screen": {
+    "part": "OLED.*:1_6$",
+    "size": [
+      21.74,
+      10.86
+    ],
+    "offset": [
+      0,
+      1.5
+    ]
+  },
+  "roles": [
+    [
+      "Screw",
+      "screw"
+    ],
+    [
+      "/Battery:1$",
+      "battery"
+    ],
+    [
+      "/Top Case:1$",
+      "top"
+    ],
+    [
+      "/Bottom Case:1/",
+      "bottom"
+    ]
+  ],
+  "each_roles": [
+    "screw"
+  ],
+  "each_depth": 3,
+  "default_role": "pcb"
+}

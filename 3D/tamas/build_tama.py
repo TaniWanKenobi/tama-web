@@ -127,7 +127,9 @@ for p, g in parts:
     if btn is not None:
         key = ("btn", btn)
     elif role in each_roles:
-        key = ("each", role, "/".join(p.split("/")[:2]))  # one node per part
+        # One node per part: the part is the path's first `each_depth` levels
+        # (default 2; deeper when the screws sit inside a sub-assembly).
+        key = ("each", role, "/".join(p.split("/")[:cfg.get("each_depth", 2)]))
     else:
         key = ("part", role)
     groups.setdefault(key, {}).setdefault(skey, []).append(g)
