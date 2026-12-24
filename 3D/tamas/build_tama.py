@@ -117,13 +117,35 @@ for ex in cfg.get("extra_meshes", []):
     mesh.apply_scale(0.001)
     parts.append((f"extra/{ex['name']}", mesh.apply_transform(M)))
 
+# Optional `carve`: [{part, box: [[x,y,z],[x,y,z]] (mm, CAD axes), name}].
+# The triangles of a matching part that lie wholly inside the box become a
+# part of their own, "<part path>/<name>" (to pull, say, a button cap out of
+# a part the CAD export fused with others).
+def rgba_of(g):
+    m = getattr(g.visual, "material", None)
+    return [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
+carved_rgba = {}
+for rule in cfg.get("carve", []):
+    lo_b, hi_b = np.array(rule["box"], float) / 1000
+    for k, (p, g) in enumerate(list(parts)):
+        if g is None or not re.search(rule["part"], p):
+            continue
+        inside = np.all((g.vertices >= lo_b) & (g.vertices <= hi_b), axis=1)[g.faces].all(1)
+        if not inside.any():
+            continue
+        rgba = carved_rgba.get(p) or rgba_of(g)
+        name = f"{p}/{rule['name']}"
+        carved_rgba[name] = carved_rgba[p] = rgba
+        parts.append((name, g.submesh([np.nonzero(inside)[0]], append=True)))
+        parts[k] = (p, g.submesh([np.nonzero(~inside)[0]], append=True) if (~inside).any() else None)
+parts = [(p, g) for p, g in parts if g is not None]
+
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
 for p, g in parts:
     g = g.copy()
     g.apply_transform(Z_UP_TO_Y_UP)
-    m = getattr(g.visual, "material", None)
-    rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
+    rgba = carved_rgba.get(p) or rgba_of(g)
     dropped = any(r.search(p) for r in drop)
     report.append(f"{'DROP' if dropped else 'keep'} | {len(g.faces):6d} | {rgba} | {p}")
     if dropped:
@@ -210,7 +232,8 @@ if "screen" in cfg:
     verts = trimesh.transform_points(verts, Z_UP_TO_Y_UP) - centre
     quad = trimesh.Trimesh(verts, [[0, 1, 2], [0, 2, 3]], process=False)
     quad.visual = trimesh.visual.TextureVisuals(
-        uv=[[0, 0], [1, 0], [1, 1], [0, 1]],
+        # `flip_v`: true if the picture comes out upside down on the display.
+        uv=[[0, 1], [1, 1], [1, 0], [0, 0]] if sc.get("flip_v") else [[0, 0], [1, 0], [1, 1], [0, 1]],
         material=PBRMaterial(baseColorFactor=[0, 0, 0, 1]))
     out_scene.add_geometry(quad, node_name=f"{cfg['id']}-screen", geom_name=f"{cfg['id']}-screen")
 

@@ -396,14 +396,13 @@
     }
     screen?.update(now);
 
-    // Buttons follow the tutorial's switches (clip + clicks).
+    // Buttons follow the tutorial's switches (clip + clicks). Buttons past
+    // the tutorial's three follow their clicks alone.
     switchGroups.forEach((g, i) => {
-      const w = Math.max(
-        0,
-        ...(tutorialSwitches[i] ?? []).map(
-          (m) => m.morphTargetInfluences![0] ?? 0,
-        ),
-      );
+      const twin = tutorialSwitches[i] ?? [];
+      const w = twin.length
+        ? Math.max(0, ...twin.map((m) => m.morphTargetInfluences![0] ?? 0))
+        : (buttons[i] ?? 0);
       g.position.copy(rest[i]).addScaledVector(pressDir[i], w);
     });
 
