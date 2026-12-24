@@ -8,8 +8,10 @@
   buttons `<id>-sw1`.., the screen `<id>-screen`). It is centred on and sized
   to the tutorial's case with the intro posed at its first frame (everything
   assembled), then each group is re-parented, keeping where it is, under the
-  tutorial node its role names (`entry.roles`; screws under the nearest
-  tutorial screw). From then on the intro animation moves it like that part.
+  tutorial node its role names (`entry.roles`). From then on the intro
+  animation moves it like that part. Screws ride on the case part on their
+  head side and back straight out along their own axis, turning, as far as
+  the tutorial's screws are out.
   Everything else follows too: the Blender camera, the look, the drag and
   ScrollSolo (the "PCB only" stop hides the case groups with the case).
 
@@ -26,6 +28,7 @@
     Group,
     Matrix4,
     Mesh,
+    Quaternion,
     MeshBasicMaterial,
     Vector3,
     type AnimationAction,
@@ -77,6 +80,49 @@
     screen: "TamaFace",
   };
   const SCREW_PREFIX = "Hex_socket_head_cap_screw"; // three.js turns spaces into _
+  /** How far a screw comes out, in its own lengths. */
+  const OUT_LENGTHS = 1.6;
+  /** Turns a screw makes on its way out. */
+  const SCREW_TURNS = 3;
+
+  /** A screw's head side along the model's up axis (+1 or -1: the end with
+   *  the wider cross-section), its centre and its length, in model space. */
+  function screwShape(group: Object3D, model: Object3D) {
+    const toModel = new Matrix4().copy(model.matrixWorld).invert();
+    const pts: Vector3[] = [];
+    group.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const m = new Matrix4().multiplyMatrices(toModel, mesh.matrixWorld);
+      const pos = mesh.geometry.getAttribute("position");
+      for (let i = 0; i < pos.count; i++)
+        pts.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+    });
+    const box = new Box3().setFromPoints(pts);
+    const centre = box.getCenter(new Vector3());
+    const length = box.max.y - box.min.y;
+    const spread = (end: number) =>
+      Math.max(
+        0,
+        ...pts
+          .filter((p) => Math.abs(p.y - end) < length * 0.1)
+          .map((p) => Math.hypot(p.x - centre.x, p.z - centre.z)),
+      );
+    return { head: spread(box.max.y) >= spread(box.min.y) ? 1 : -1, centre, length };
+  }
+
+  type ScrewMove = { pivot: Object3D; rest: Vector3; out: Vector3; axis: Vector3 };
+  let screwMoves: ScrewMove[] = [];
+  let tutorialScrews: { node: Object3D; rest: Vector3 }[] = [];
+  let screwTravel = 0;
+  /** How far the tutorial's screws are from where they sit (mean, local). */
+  function screwOut() {
+    if (!tutorialScrews.length) return 0;
+    let sum = 0;
+    for (const s of tutorialScrews) sum += s.node.position.distanceTo(s.rest);
+    return sum / tutorialScrews.length;
+  }
+  const spin = new Quaternion();
 
   // Scene.svelte re-creates this component ({#key}) when the entry changes.
   // svelte-ignore state_referenced_locally
@@ -143,20 +189,42 @@
     host.traverse((o) => {
       if (o.name.startsWith(SCREW_PREFIX)) screws.push(o);
     });
-    const centre = new Vector3();
-    const other = new Vector3();
     const ours_: Object3D[] = [];
     for (const group of [...model.children]) {
       const role = group.name.slice(entry.id.length + 1).replace(/-\d+$/, "");
       let target: Object3D | undefined;
-      if (role === "screw" && screws.length) {
-        new Box3().setFromObject(group).getCenter(centre);
-        target = screws.reduce((best, s) =>
-          s.getWorldPosition(other).distanceTo(centre) <
-          best.getWorldPosition(new Vector3()).distanceTo(centre)
-            ? s
-            : best,
-        );
+      if (role === "screw") {
+        // A screw comes out of its head side, with the case part it's
+        // screwed through (head up = the top case), along its own axis.
+        const { head, centre: c, length } = screwShape(group, model);
+        target = host.getObjectByName(head > 0 ? roles.top : roles.bottom);
+        if (target) {
+          const pivot = new Group();
+          pivot.name = `${group.name}-pivot`;
+          target.add(pivot);
+          pivot.position.copy(target.worldToLocal(model.localToWorld(c.clone())));
+          pivot.updateMatrixWorld(true);
+          pivot.attach(group);
+          const tip = target.worldToLocal(
+            model.localToWorld(c.clone().add(new Vector3(0, head * length * OUT_LENGTHS, 0))),
+          ).sub(pivot.position);
+          // Seated a little deeper (`screwSink`, model units) where the CAD
+          // has heads poking out of a curved shell.
+          const sunk = target.worldToLocal(
+            model.localToWorld(c.clone().add(new Vector3(0, -head * (entry.screwSink ?? 0), 0))),
+          );
+          screwMoves.push({
+            pivot,
+            rest: sunk,
+            out: tip,
+            axis: new Vector3(0, head, 0)
+              .applyQuaternion(model.getWorldQuaternion(new Quaternion()))
+              .applyQuaternion(target.getWorldQuaternion(new Quaternion()).invert())
+              .normalize(),
+          });
+          ours_.push(pivot);
+        }
+        continue;
       } else if (/^sw\d+$/.test(role)) {
         target = host.getObjectByName(roles.pcb);
       } else {
@@ -169,6 +237,19 @@
       for (const g of ours_) g.removeFromParent();
       root.removeFromParent();
     });
+
+    // How far the tutorial's screws travel over the clip, to turn where they
+    // are into how far out ours are (0 = in, 1 = all the way out).
+    tutorialScrews = screws.map((s) => ({ node: s, rest: s.position.clone() }));
+    screwTravel = 0;
+    const clip = intro.getClip();
+    for (let t = 0; t <= clip.duration; t += 1 / FPS) {
+      intro.time = t;
+      mixer!.update(0);
+      screwTravel = Math.max(screwTravel, screwOut());
+    }
+    intro.time = ASSEMBLED_FRAME / FPS;
+    mixer!.update(0);
     const isOurs = (o: Object3D) => {
       for (let p: Object3D | null = o; p; p = p.parent)
         if (ours_.includes(p) || p === root) return true;
@@ -296,6 +377,8 @@
       for (const u of undo.reverse()) u();
       switchGroups = [];
       tutorialSwitches = [];
+      screwMoves = [];
+      tutorialScrews = [];
     };
   }
 
@@ -345,6 +428,14 @@
       );
       g.position.copy(rest[i]).addScaledVector(pressDir[i], w);
     });
+
+    // Screws back out along their own axis, turning, as far as the
+    // tutorial's screws are out.
+    const k = screwTravel > 0 ? Math.min(1, screwOut() / screwTravel) : 0;
+    for (const m of screwMoves) {
+      m.pivot.position.copy(m.rest).addScaledVector(m.out, k);
+      m.pivot.quaternion.setFromAxisAngle(m.axis, k * SCREW_TURNS * Math.PI * 2);
+    }
 
     // The light rig sits on the PCB and turns with the camera.
     const pcb = host?.getObjectByName(PIVOT_NODE);

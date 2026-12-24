@@ -23,6 +23,9 @@ export type TamaEntry = {
   switches?: string[];
   /** How far a button goes down when pressed, in model units (m). */
   pressDepth?: number;
+  /** How much deeper to seat the screws than the CAD has them (model
+   *  units, m), where their heads poke out of a curved shell. */
+  screwSink?: number;
   /** Extra turn of the model around its up axis (radians), if it faces the
    *  wrong way once placed. */
   yaw?: number;
@@ -30,7 +33,8 @@ export type TamaEntry = {
   scale?: number;
   /** Which tutorial node each part role rides on during the intro
    *  (defaults in ExtraTama: top → TopCase, bottom → BottomCase, pcb → PCB,
-   *  battery → id226, screen → TamaFace; screws → the nearest tutorial screw). */
+   *  battery → id226, screen → TamaFace; screws come out of their head side with the top or bottom case,
+   *  timed by the tutorial's screws). */
   roles?: Record<string, string>;
   /** Its screen, drawn on the model's `<id>-screen` quad (loaded on demand). */
   screen?: () => Promise<{ createScreen: () => Screen }>;
@@ -50,6 +54,7 @@ export const TAMAS: TamaEntry[] = [
     model: "tamas/leebyte.glb",
     switches: ["leebyte-sw1", "leebyte-sw2", "leebyte-sw3"],
     pressDepth: 0.0025,
+    screwSink: 0.0022,
     screen: () => import("./tamas/leebyte-screen"),
     screenColor: "#ffd36b",
     scale: 0.9,
