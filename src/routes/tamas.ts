@@ -88,4 +88,14 @@ export const TAMAS: TamaEntry[] = [
     screen: () => import("./tamas/petpad-screen"),
     screenColor: "#ffffff",
   },
+  {
+    id: "hanagotchi",
+    name: "hanagotchi",
+    credit: { name: "linalg137", url: "https://github.com/linalg137/hanagotchi" },
+    model: "tamas/hanagotchi.glb",
+    switches: ["hanagotchi-sw1", "hanagotchi-sw2", "hanagotchi-sw3"],
+    pressDepth: 0.0025,
+    screen: () => import("./tamas/hanagotchi-screen"),
+    screenColor: "#f4f7ff",
+  },
 ];

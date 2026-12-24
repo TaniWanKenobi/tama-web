@@ -102,6 +102,21 @@ roles = [(re.compile(r), role) for r, role in cfg.get("roles", [])]
 each_roles = set(cfg.get("each_roles", []))
 default_role = cfg.get("default_role", "body")
 
+# Optional `extra_meshes`: parts the STEP lacks but the repo ships as STL
+# (e.g. the case): [{"name", "url", "matrix"}], `matrix` = 4x4 (mm) from
+# the STL into the STEP's frame. Their path is "extra/<name>".
+for ex in cfg.get("extra_meshes", []):
+    f = os.path.join(here, ".cache", f"{cfg['id']}-{ex['name']}.stl")
+    if not os.path.exists(f):
+        import urllib.request
+        print("downloading", ex["url"])
+        urllib.request.urlretrieve(ex["url"], f)
+    M = np.array(ex.get("matrix", np.eye(4)), float)
+    M[:3, 3] /= 1000
+    mesh = trimesh.load(f, force="mesh")
+    mesh.apply_scale(0.001)
+    parts.append((f"extra/{ex['name']}", mesh.apply_transform(M)))
+
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
 for p, g in parts:
