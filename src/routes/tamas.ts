@@ -58,4 +58,15 @@ export const TAMAS: TamaEntry[] = [
     screenColor: "#ffd36b",
     scale: 0.9,
   },
+  {
+    id: "tirthak",
+    name: "Tirthak's Tama",
+    credit: { name: "Tirthak-bot", url: "https://github.com/Tirthak-bot/Tamagotchi" },
+    model: "tamas/tirthak.glb",
+    switches: [1, 2, 3, 4, 5, 6].map((n) => `tirthak-sw${n}`),
+    pressDepth: 0.0015,
+    screen: () => import("./tamas/tirthak-screen"),
+    screenColor: "#f2f6ff",
+    scale: 0.9,
+  },
 ];

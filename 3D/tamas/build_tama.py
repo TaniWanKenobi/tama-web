@@ -40,18 +40,59 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 tmp = tempfile.mkdtemp()
 
 # 1. STEP -> glTF with the STEP's colours (OpenCASCADE via cascadio).
-raw = os.path.join(tmp, "raw.glb")
-cascadio.step_to_glb(src, raw, tol_linear=cfg.get("tol_linear", 0.1),
-                     tol_angular=cfg.get("tol_angular", 0.5))
-scene = trimesh.load(raw)
-G = scene.graph
-
-def path_of(node):
+#    Optional `extra_steps` ({name, url, offset}) add more STEP files to the
+#    same model, moved by `offset` (mm, CAD axes), their part paths prefixed
+#    with "<name>:" (for creators whose full assembly fuses parts together but
+#    who also publish the parts on their own).
+def path_of(G, node):
     parts = []
     while node is not None and node != G.base_frame:
         parts.append(node)
         node = G.transforms.parents.get(node)
     return "/".join(reversed(parts))
+
+def fetch(url, dest):
+    if not os.path.exists(dest):
+        import urllib.request
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        print("downloading", url)
+        urllib.request.urlretrieve(url, dest)
+    return dest
+
+items = []  # (path, mesh in CAD space (Z up, m), rgba)
+sources = [(src, "", [0, 0, 0])] + [
+    (fetch(e["url"], os.path.join(here, ".cache", f"{cfg['id']}-{e['name']}.step")),
+     e["name"] + ":", e.get("offset", [0, 0, 0])) for e in cfg.get("extra_steps", [])]
+for n_src, (step, prefix, offset) in enumerate(sources):
+    raw = os.path.join(tmp, f"raw{n_src}.glb")
+    cascadio.step_to_glb(step, raw, tol_linear=cfg.get("tol_linear", 0.1),
+                         tol_angular=cfg.get("tol_angular", 0.5))
+    scene = trimesh.load(raw)
+    G = scene.graph
+    for node in G.nodes_geometry:
+        T, gname = G[node]
+        g = scene.geometry[gname].copy()
+        g.apply_transform(T)
+        g.apply_translation(np.array(offset, float) / 1000)
+        m = getattr(g.visual, "material", None)
+        rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
+        items.append((prefix + path_of(G, node), g, rgba))
+
+# Optional `carve`: [{part, box: [[x,y,z],[x,y,z]] (mm, CAD axes), name}].
+# The triangles of a matching part that lie wholly inside the box become a
+# part of their own, "<part path>/<name>" (to pull, say, a button cap out of
+# a part the CAD export fused with others).
+for rule in cfg.get("carve", []):
+    lo_b, hi_b = np.array(rule["box"], float) / 1000
+    for k, (p, g, rgba) in enumerate(list(items)):
+        if g is None or not re.search(rule["part"], p):
+            continue
+        inside = np.all((g.vertices >= lo_b) & (g.vertices <= hi_b), axis=1)[g.faces].all(1)
+        if not inside.any():
+            continue
+        items.append((f"{p}/{rule['name']}", g.submesh([np.nonzero(inside)[0]], append=True), rgba))
+        items[k] = (p, g.submesh([np.nonzero(~inside)[0]], append=True), rgba) if (~inside).any() else (p, None, rgba)
+items = [it for it in items if it[1] is not None]
 
 # CAD is Z-up; glTF is Y-up: (x, y, z) -> (x, z, -y), as Blender exports.
 Z_UP_TO_Y_UP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float)
@@ -65,13 +106,9 @@ default_role = cfg.get("default_role", "body")
 
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
-for node in G.nodes_geometry:
-    T, gname = G[node]
-    p = path_of(node)
-    g = scene.geometry[gname].copy()
-    g.apply_transform(Z_UP_TO_Y_UP @ T)
-    m = getattr(g.visual, "material", None)
-    rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
+for p, g, rgba in items:
+    g = g.copy()
+    g.apply_transform(Z_UP_TO_Y_UP)
     dropped = any(r.search(p) for r in drop)
     report.append(f"{'DROP' if dropped else 'keep'} | {len(g.faces):6d} | {rgba} | {p}")
     if dropped:
@@ -142,12 +179,11 @@ for kind, rest, i, mesh in body:
 
 # 3. The screen: a quad just above the display's glass (`screen.part`), the
 #    size of its active area (`screen.size`, mm, centred + `screen.offset`),
-#    with UVs (0,0) bottom left as seen from the front. The site draws the
+#    with UVs (0,0) bottom left as seen from the front (`flip_v` flips them). The site draws the
 #    tamagotchi's screen onto it (`<id>-screen`).
 if "screen" in cfg:
     sc = cfg["screen"]
-    glass = [g for n in G.nodes_geometry if re.search(sc["part"], path_of(n))
-             for g in [scene.geometry[G[n][1]].copy().apply_transform(G[n][0])]]
+    glass = [g for p, g, _ in items if re.search(sc["part"], p)]
     lo_g, hi_g = np.min([g.bounds[0] for g in glass], 0), np.max([g.bounds[1] for g in glass], 0)
     cx, cy = (lo_g[:2] + hi_g[:2]) / 2 + np.array(sc.get("offset", [0, 0])) / 1000
     w, h = np.array(sc["size"]) / 1000
@@ -157,7 +193,9 @@ if "screen" in cfg:
     verts = trimesh.transform_points(verts, Z_UP_TO_Y_UP) - centre
     quad = trimesh.Trimesh(verts, [[0, 1, 2], [0, 2, 3]], process=False)
     quad.visual = trimesh.visual.TextureVisuals(
-        uv=[[0, 0], [1, 0], [1, 1], [0, 1]],
+        # `flip_v`: true if the picture comes out upside down (mirrored top
+        # to bottom) on the display.
+        uv=[[0, 1], [1, 1], [1, 0], [0, 0]] if sc.get("flip_v") else [[0, 0], [1, 0], [1, 1], [0, 1]],
         material=PBRMaterial(baseColorFactor=[0, 0, 0, 1]))
     out_scene.add_geometry(quad, node_name=f"{cfg['id']}-screen", geom_name=f"{cfg['id']}-screen")
 
