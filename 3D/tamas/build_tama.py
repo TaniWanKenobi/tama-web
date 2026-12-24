@@ -63,12 +63,26 @@ roles = [(re.compile(r), role) for r, role in cfg.get("roles", [])]
 each_roles = set(cfg.get("each_roles", []))
 default_role = cfg.get("default_role", "body")
 
+def parts():
+    """(path, mesh, transform into the STEP's frame) for every part."""
+    for node in G.nodes_geometry:
+        T, gname = G[node]
+        yield path_of(node), scene.geometry[gname].copy(), T
+    # Optional `extra_meshes`: parts the STEP lacks but the repo ships as STL
+    # (e.g. the case): [{"name", "url", "matrix"}], `matrix` = 4x4 (mm) from
+    # the STL into the STEP's frame. Their path is "extra/<name>".
+    for ex in cfg.get("extra_meshes", []):
+        f = os.path.join(here, ".cache", f"{cfg['id']}-{ex['name']}.stl")
+        if not os.path.exists(f):
+            import urllib.request
+            print("downloading", ex["url"])
+            urllib.request.urlretrieve(ex["url"], f)
+        mm_to_m = np.diag([0.001, 0.001, 0.001, 1.0])
+        yield f"extra/{ex['name']}", trimesh.load(f, force="mesh"), mm_to_m @ np.array(ex.get("matrix", np.eye(4)), float)
+
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
-for node in G.nodes_geometry:
-    T, gname = G[node]
-    p = path_of(node)
-    g = scene.geometry[gname].copy()
+for p, g, T in parts():
     g.apply_transform(Z_UP_TO_Y_UP @ T)
     m = getattr(g.visual, "material", None)
     rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
