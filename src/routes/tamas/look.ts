@@ -132,10 +132,10 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
         clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env,
       }));
     case "steel":
-      return new MeshPhysicalMaterial({
-        // Darker and duller than bare steel: small shiny heads read as white
-        // specks against the pink at the page's zoom.
-        color: color.multiplyScalar(0.6), metalness: 1, roughness: 0.42, anisotropy: 0.4, envMap: env,
+      // Matte zinc-plated screws in the tutorial's warm grey: real metal
+      // under the bright studio light turns into tiny mirrors.
+      return new MeshStandardMaterial({
+        color: new Color(0.42, 0.39, 0.36), metalness: 0.25, roughness: 0.6, envMap: env,
       });
     case "gold": // the copper pattern: matte, not a mirror
       return softAo(new MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.55, envMap: env }));
