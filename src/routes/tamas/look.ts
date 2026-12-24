@@ -28,9 +28,16 @@ const LAYER = 0.00022;
 /** How strong the layer lines tilt the surface. */
 const LAYER_DEPTH = 0.14;
 
+/** More saturated, a little deeper colour (as the first studio look). */
+function vivid(c: Color) {
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  return new Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l * 0.92);
+}
+
 function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
   const m = new MeshPhysicalMaterial({
-    color: source.color.clone(),
+    color: vivid(source.color),
     roughness: 0.42,
     metalness: 0,
     specularIntensity: 0.9,
@@ -189,10 +196,14 @@ export function lightRig(size: number) {
   cam.near = size * 0.5;
   cam.far = size * 12;
 
-  const rim = new DirectionalLight(0xffffff, 0.9);
-  rim.position.set(1.3, 0.8, -1.6).multiplyScalar(size * 4);
+  // Coloured rims from behind (as the first studio look): pink on one side,
+  // a cool blue on the other.
+  const rim = new DirectionalLight(0xffc2da, 4.5);
+  rim.position.set(1.4, 0.9, -1.6).multiplyScalar(size * 4);
+  const rim2 = new DirectionalLight(0xbfd8ff, 1.6);
+  rim2.position.set(-1.5, -0.2, -1.2).multiplyScalar(size * 4);
 
-  for (const light of [key, rim]) {
+  for (const light of [key, rim, rim2]) {
     light.target = rig;
     rig.add(light);
   }
