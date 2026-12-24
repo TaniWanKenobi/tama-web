@@ -29,10 +29,25 @@ const LAYER = 0.00022;
 const LAYER_DEPTH = 0.14;
 
 /** More saturated, a little deeper colour (as the first studio look). */
-function vivid(c: Color) {
+function vivid(c: Color, sat = 1.25, light = 0.92) {
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
-  return new Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l * 0.92);
+  return new Color().setHSL(hsl.h, Math.min(1, hsl.s * sat), Math.min(1, hsl.l * light));
+}
+
+/** Lighter baked ambient occlusion: on the busy PCB the full strength
+ *  leaves the components sitting in dark pools. */
+const PCB_AO = 0.4;
+function softAo<M extends MeshStandardMaterial>(m: M) {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, ${PCB_AO.toFixed(2)} );
+      #endif`,
+    );
+  };
+  return m;
 }
 
 function printedPlastic(source: MeshStandardMaterial, env: Texture | null) {
@@ -111,18 +126,19 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
   switch (kindOf(source)) {
     case "plastic":
       return printedPlastic(source, env);
-    case "pcb": // solder mask: a glossy coat over green
-      return new MeshPhysicalMaterial({
-        color, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.12, envMap: env,
-      });
+    case "pcb": // solder mask: a satin coat over a lively green
+      return softAo(new MeshPhysicalMaterial({
+        color: vivid(source.color, 1.35, 1.25), roughness: 0.5,
+        clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env,
+      }));
     case "steel":
       return new MeshPhysicalMaterial({
         // Darker and duller than bare steel: small shiny heads read as white
         // specks against the pink at the page's zoom.
         color: color.multiplyScalar(0.6), metalness: 1, roughness: 0.42, anisotropy: 0.4, envMap: env,
       });
-    case "gold":
-      return new MeshStandardMaterial({ color, metalness: 1, roughness: 0.22, envMap: env });
+    case "gold": // the copper pattern: matte, not a mirror
+      return softAo(new MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.55, envMap: env }));
     case "black":
       return new MeshStandardMaterial({ color, roughness: 0.6, envMap: env });
   }
