@@ -75,14 +75,18 @@
     "/SW3/"
   ],
   "styles": {
+    "^silk/": {
+      "color": "#f4f1e6",
+      "roughness": 0.6
+    },
     "^extra/case_": {
       "color": "#8a0c1c",
       "metallic": 0.6,
       "roughness": 0.4
     },
     "\\[0:1:1:8\\]$": {
-      "color": "#f3f1ec",
-      "roughness": 0.5
+      "color": "#0f3a24",
+      "roughness": 0.45
     },
     "Display:1_2$": {
       "color": "#07080a",
@@ -114,5 +118,8 @@
       "bottom"
     ]
   ],
-  "default_role": "pcb"
+  "default_role": "pcb",
+  "silkscreen": {
+    "kicad_pcb": "https://raw.githubusercontent.com/linalg137/hanagotchi/main/pcb/Tamagotchi.kicad_pcb"
+  }
 }

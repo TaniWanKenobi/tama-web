@@ -4,6 +4,7 @@ STEP assembly, driven by one JSON config per tamagotchi (3D/tamas/<id>.json).
 
 No Blender needed: STEP part colours become the materials, then the config
   - drops parts hidden inside the case (`drop`, regexes on the part path),
+  - adds the board art from the creator's KiCad file (`silkscreen`, optional)
   - restyles parts (`styles`: regex -> colour / metalness / roughness /
     alpha, where alpha < 1 means clear, tinted plastic),
   - names the buttons (`buttons`: one regex per button, in SW1..SWn order).
@@ -92,6 +93,30 @@ for n, ex in enumerate(cfg.get("extra_steps", [])):
         urllib.request.urlretrieve(ex["url"], ex_src)
     M = extra_transform(ex.get("transform"))
     parts += [(f"{name}/{p}", g.apply_transform(M)) for p, g in load_step(ex_src)]
+
+# Optional `silkscreen`: {"kicad_pcb": url, "transform"?}. The board art
+# (silkscreen) from the creator's KiCad file, exported by kicad-cli as flat
+# faces (STEP files from KiCad usually leave it out). KiCad's STEP export
+# uses the same origin, so it lines up with a STEP exported from that board
+# (else give `transform`, as for extra_steps). Parts are "silk/...". Needs
+# KiCad: set KICAD_CLI to kicad-cli(.exe) or put it on PATH; skipped without.
+if "silkscreen" in cfg:
+    import shutil
+    kicad = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli")
+    if not kicad:
+        print("no kicad-cli: skipped the board art (set KICAD_CLI)")
+    else:
+        pcb = os.path.join(here, ".cache", f"{cfg['id']}.kicad_pcb")
+        if not os.path.exists(pcb):
+            import urllib.request
+            print("downloading", cfg["silkscreen"]["kicad_pcb"])
+            urllib.request.urlretrieve(cfg["silkscreen"]["kicad_pcb"], pcb)
+        silk = os.path.join(tmp, "silk.step")
+        subprocess.run([kicad, "pcb", "export", "step", "--force", "--no-board-body",
+                        "--no-components", "--include-silkscreen", "-o", silk, pcb],
+                       check=True, stdout=subprocess.DEVNULL)
+        M = extra_transform(cfg["silkscreen"].get("transform"))
+        parts += [(f"silk/{p}", g.apply_transform(M)) for p, g in load_step(silk)]
 
 # CAD is Z-up; glTF is Y-up: (x, y, z) -> (x, z, -y), as Blender exports.
 Z_UP_TO_Y_UP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float)

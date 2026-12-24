@@ -137,6 +137,10 @@
     "/SW6/|/cap6$"
   ],
   "styles": {
+    "^silk/": {
+      "color": "#f4f1e6",
+      "roughness": 0.6
+    },
     "^(top|bottom)/": {
       "color": "#d21fe0",
       "roughness": 0.1,
@@ -186,5 +190,15 @@
       "bottom"
     ]
   ],
-  "default_role": "pcb"
+  "default_role": "pcb",
+  "silkscreen": {
+    "kicad_pcb": "https://raw.githubusercontent.com/Tirthak-bot/Tamagotchi/main/PCB/Tamagotchi.kicad_pcb",
+    "transform": {
+      "translate": [
+        -210,
+        60,
+        1.6
+      ]
+    }
+  }
 }
