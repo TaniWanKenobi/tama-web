@@ -119,7 +119,7 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
       return new MeshPhysicalMaterial({
         // Darker and duller than bare steel: small shiny heads read as white
         // specks against the pink at the page's zoom.
-        color: color.multiplyScalar(0.3), metalness: 1, roughness: 0.55, anisotropy: 0.4, envMap: env,
+        color: color.multiplyScalar(0.6), metalness: 1, roughness: 0.42, anisotropy: 0.4, envMap: env,
       });
     case "gold":
       return new MeshStandardMaterial({ color, metalness: 1, roughness: 0.22, envMap: env });

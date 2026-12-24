@@ -54,7 +54,6 @@ export const TAMAS: TamaEntry[] = [
     model: "tamas/leebyte.glb",
     switches: ["leebyte-sw1", "leebyte-sw2", "leebyte-sw3"],
     pressDepth: 0.0025,
-    screwSink: 0.0022,
     screen: () => import("./tamas/leebyte-screen"),
     screenColor: "#ffd36b",
     scale: 0.9,
