@@ -2,7 +2,7 @@
 
 ## TL;DR
 
-- Get your design approved (see [Submission Guidelines](/docs/submission-guidelines)).
+- Get your design approved (see [Rules](/docs/submission-guidelines)).
 - We send you a grant card of **up to $50** for your PCB and parts.
 - Buy only what your BOM lists, at the cheapest option that works.
 - Upload a receipt for every purchase.

@@ -9,7 +9,7 @@ export type DocGroup = { title: string; children: DocPage[] };
 export const DOCS: (DocPage | DocGroup)[] = [
   { title: "START HERE!!", path: "" },
   { title: "On Journaling", path: "journaling" },
-  { title: "Submission Guidelines", path: "submission-guidelines" },
+  { title: "Rules", path: "submission-guidelines" },
   { title: "Project Funding", path: "funding" },
   {
     title: "Guide",
