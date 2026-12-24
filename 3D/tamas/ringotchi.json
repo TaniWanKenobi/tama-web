@@ -1,0 +1,55 @@
+{
+  "id": "ringotchi",
+  "name": "Ringotchi",
+  "step_url": "https://raw.githubusercontent.com/Almo-ond-tech/ringotchi/main/case_3d/Ringotchi%20case.step",
+  "extra_steps": [
+    {"name": "top", "url": "https://raw.githubusercontent.com/Almo-ond-tech/ringotchi/main/case_3d/ringotchi_cad-top%20case.step"},
+    {"name": "pcb", "url": "https://raw.githubusercontent.com/Almo-ond-tech/ringotchi/main/hardware/pcb_3dmodel.step"}
+  ],
+  "tol_linear": 0.08,
+  "tol_angular": 0.4,
+  "drop": [
+    "/BT1/",
+    "/U2_1/"
+  ],
+  "buttons": [
+    "/SW4/.*_5$",
+    "/SW3/.*_4$",
+    "/SW2/.*_3$"
+  ],
+  "styles": {
+    "^bottom case|top case_6$": {"color": "#4e0a05", "roughness": 0.5},
+    "top case_4$": {"color": "#760f08", "roughness": 0.5},
+    "top case_3$": {"color": "#e8dcae", "roughness": 0.55},
+    "top case_5$": {"color": "#e9e6df", "roughness": 0.5},
+    "top case_[17]$": {"color": "#145c1c", "roughness": 0.5},
+    "top case_2$": {"color": "#2f8f2c", "roughness": 0.5},
+    "=>\\[0:1:1:32\\]$": {"color": "#2f6b4c", "roughness": 0.45},
+    "/SW2/.*\\]_3$|/SW3/.*\\]_4$|/SW4/.*\\]_5$": {"color": "#1c1c1e", "roughness": 0.6},
+    "/SW1/.*_[23]$": {"color": "#c9cdd2", "metallic": 1.0, "roughness": 0.35},
+    "/SW1/.*_1$": {"color": "#aab0b6", "metallic": 1.0, "roughness": 0.4},
+    "/SW1/.*_4$": {"color": "#2a2c30", "roughness": 0.6},
+    "/SW1/.*_5$": {"color": "#1c1c1e", "roughness": 0.6},
+    "/D[12]/.*_[23]$": {"color": "#d3201a", "roughness": 0.25},
+    "/R1/.*_1$": {"color": "#d8b98a", "roughness": 0.55},
+    "/U1/.*_1$": {"color": "#1a1a1c", "roughness": 0.55},
+    "/U1/.*_2$": {"color": "#c9cdd2", "metallic": 1.0, "roughness": 0.35},
+    "/U1/.*_3$|NAUO1_2$": {"color": "#c9a25a", "metallic": 1.0, "roughness": 0.35},
+    "NAUO1_4$": {"color": "#1e3f9e", "roughness": 0.45},
+    "NAUO1_3$": {"color": "#c9cdd2", "metallic": 1.0, "roughness": 0.35},
+    "NAUO2_4$": {"color": "#07080a", "roughness": 0.15},
+    "NAUO2_5$": {"color": "#b0641c", "roughness": 0.5},
+    "NAUO2_[123]$|NAUO1_1$|/BZ1/.*_1$": {"color": "#141416", "roughness": 0.5},
+    "_[0-9]$": {"color": "#c9cdd2", "metallic": 1.0, "roughness": 0.35}
+  },
+  "screen": {
+    "part": "NAUO2_4$",
+    "size": [21.0, 10.4],
+    "offset": [0, 0]
+  },
+  "roles": [
+    ["^top/", "top"],
+    ["^pcb/", "pcb"]
+  ],
+  "default_role": "bottom"
+}

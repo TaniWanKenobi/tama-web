@@ -11,6 +11,8 @@ No Blender needed: STEP part colours become the materials, then the config
     part of the tutorial model so it follows the intro animation (case lid,
     bottom, PCB, screws...). Roles in `each_roles` (screws) keep one node per
     part, so each can follow its own tutorial screw.
+  - merges more STEPs into the main one (`extra_steps`, optional), when the
+    case and the PCB are separate files.
 Within a role, parts are merged by material, so the browser draws a handful
 of meshes instead of hundreds. Then it's Draco-compressed with
 gltf-transform (npx), which the site already decodes (useDraco).
@@ -40,18 +42,55 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 tmp = tempfile.mkdtemp()
 
 # 1. STEP -> glTF with the STEP's colours (OpenCASCADE via cascadio).
-raw = os.path.join(tmp, "raw.glb")
-cascadio.step_to_glb(src, raw, tol_linear=cfg.get("tol_linear", 0.1),
-                     tol_angular=cfg.get("tol_angular", 0.5))
-scene = trimesh.load(raw)
-G = scene.graph
+def load_step(path):
+    raw = os.path.join(tempfile.mkdtemp(dir=tmp), "raw.glb")
+    cascadio.step_to_glb(path, raw, tol_linear=cfg.get("tol_linear", 0.1),
+                         tol_angular=cfg.get("tol_angular", 0.5))
+    scene = trimesh.load(raw)
+    G = scene.graph
 
-def path_of(node):
-    parts = []
-    while node is not None and node != G.base_frame:
-        parts.append(node)
-        node = G.transforms.parents.get(node)
-    return "/".join(reversed(parts))
+    def path_of(node):
+        parts = []
+        while node is not None and node != G.base_frame:
+            parts.append(node)
+            node = G.transforms.parents.get(node)
+        return "/".join(reversed(parts))
+
+    # Every part as (path, mesh in the STEP's coordinates, metres).
+    return [(path_of(n), scene.geometry[G[n][1]].copy().apply_transform(G[n][0]))
+            for n in G.nodes_geometry]
+
+def extra_transform(t):
+    """`transform` of an extra STEP: a 4x4 matrix (rows, translation in mm),
+    or {"rotate": [x, y, z] degrees (applied in that order), "translate":
+    [x, y, z] mm}. Either is in the main STEP's (Z-up) coordinates."""
+    if t is None:
+        return np.eye(4)
+    if isinstance(t, list):
+        M = np.array(t, float).reshape(4, 4)
+        M[:3, 3] /= 1000
+        return M
+    M = np.eye(4)
+    for axis, deg in zip("xyz", t.get("rotate", [0, 0, 0])):
+        R = trimesh.transformations.rotation_matrix(np.radians(deg), {"x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1]}[axis])
+        M = R @ M
+    M[:3, 3] += np.array(t.get("translate", [0, 0, 0]), float) / 1000
+    return M
+
+parts = load_step(src)
+# Extra STEPs (`extra_steps`: [{url, name?, transform?}]) merged into the
+# main one, for designs whose case and PCB are separate files. Their part
+# paths start with `<name>/` (default `extra<n>`), so regexes can tell them
+# apart. Cached in .cache/<id>-<name>.step.
+for n, ex in enumerate(cfg.get("extra_steps", [])):
+    name = ex.get("name", f"extra{n + 1}")
+    ex_src = os.path.join(here, ".cache", f"{cfg['id']}-{name}.step")
+    if not os.path.exists(ex_src):
+        import urllib.request
+        print("downloading", ex["url"])
+        urllib.request.urlretrieve(ex["url"], ex_src)
+    M = extra_transform(ex.get("transform"))
+    parts += [(f"{name}/{p}", g.apply_transform(M)) for p, g in load_step(ex_src)]
 
 # CAD is Z-up; glTF is Y-up: (x, y, z) -> (x, z, -y), as Blender exports.
 Z_UP_TO_Y_UP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float)
@@ -65,11 +104,9 @@ default_role = cfg.get("default_role", "body")
 
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
-for node in G.nodes_geometry:
-    T, gname = G[node]
-    p = path_of(node)
-    g = scene.geometry[gname].copy()
-    g.apply_transform(Z_UP_TO_Y_UP @ T)
+for p, g in parts:
+    g = g.copy()
+    g.apply_transform(Z_UP_TO_Y_UP)
     m = getattr(g.visual, "material", None)
     rgba = [int(c) for c in m.baseColorFactor] if getattr(m, "baseColorFactor", None) is not None else [200, 200, 200, 255]
     dropped = any(r.search(p) for r in drop)
@@ -146,8 +183,7 @@ for kind, rest, i, mesh in body:
 #    tamagotchi's screen onto it (`<id>-screen`).
 if "screen" in cfg:
     sc = cfg["screen"]
-    glass = [g for n in G.nodes_geometry if re.search(sc["part"], path_of(n))
-             for g in [scene.geometry[G[n][1]].copy().apply_transform(G[n][0])]]
+    glass = [g for p, g in parts if re.search(sc["part"], p)]
     lo_g, hi_g = np.min([g.bounds[0] for g in glass], 0), np.max([g.bounds[1] for g in glass], 0)
     cx, cy = (lo_g[:2] + hi_g[:2]) / 2 + np.array(sc.get("offset", [0, 0])) / 1000
     w, h = np.array(sc["size"]) / 1000
