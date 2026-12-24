@@ -171,4 +171,17 @@ npx = "npx.cmd" if os.name == "nt" else "npx"
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "weld", mid, mid], check=True)
 subprocess.run([npx, "-y", "@gltf-transform/cli@4", "draco", mid, out,
                 "--quantize-position", "14", "--quantize-normal", "8"], check=True)
+
+# 5. Bake ambient occlusion into the vertex colours with Blender (bake_ao.py),
+#    if it's installed: set BLENDER to its blender.exe, or put it on PATH.
+#    `ao_distance` (m) in the config sets how far crevices darken.
+import shutil
+blender = os.environ.get("BLENDER") or shutil.which("blender")
+if blender and cfg.get("bake_ao", True):
+    subprocess.run([blender, "-b", "--factory-startup", "-P", os.path.join(here, "bake_ao.py"),
+                    "--", out, out, str(cfg.get("ao_distance", 0.004))], check=True,
+                   stdout=subprocess.DEVNULL)
+    print("baked ambient occlusion")
+else:
+    print("no Blender: skipped the ambient occlusion bake (set BLENDER)")
 print("wrote", os.path.relpath(out, repo), os.path.getsize(out), "bytes")

@@ -3,6 +3,7 @@
  *  - printed plastic: physical material with a soft sheen, fine 3D-print layer
  *    lines (a normal ripple along the model's up axis, faded out where it
  *    would alias) and a matte grain in the roughness;
+ *  - ambient occlusion baked into the vertex colours (bake_ao.py);
  *  - the PCB: glossy solder mask; gold pads; brushed steel screws; rubber;
  *  - the screen: glossy glass over a glowing picture.
  *  Values match the Blender Cycles still (leebyte-real/render.py), lit like it
@@ -109,7 +110,9 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
       });
     case "steel":
       return new MeshPhysicalMaterial({
-        color, metalness: 1, roughness: 0.28, anisotropy: 0.4, envMap: env,
+        // Darker and duller than bare steel: small shiny heads read as white
+        // specks against the pink at the page's zoom.
+        color: color.multiplyScalar(0.3), metalness: 1, roughness: 0.55, anisotropy: 0.4, envMap: env,
       });
     case "gold":
       return new MeshStandardMaterial({ color, metalness: 1, roughness: 0.22, envMap: env });
@@ -156,6 +159,8 @@ export function applyLook(model: Object3D, env: Texture | null) {
     let next = done.get(m);
     if (!next) {
       next = made(m, env);
+      // Ambient occlusion baked by bake_ao.py is in the vertex colours.
+      next.vertexColors = !!mesh.geometry.getAttribute("color");
       done.set(m, next);
     }
     mesh.material = next;
