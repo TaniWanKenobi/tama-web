@@ -1,0 +1,65 @@
+{
+  "id": "majigotcha",
+  "name": "MAJIGOTCHA",
+  "step_url": "https://raw.githubusercontent.com/cybloxyz/majigotcha/main/cad/STEPFILES/Assembled%20MAJIGOTCHA.step",
+  "tol_linear": 0.08,
+  "tol_angular": 0.4,
+  "drop": [
+    "SKTAAAE010",
+    "BOSS-EXTRUDE",
+    "XIAO ESP32C6 v2_[0-6]?$"
+  ],
+  "buttons": [
+    "/Part 4$",
+    "/Part 6$",
+    "/Part 5$"
+  ],
+  "styles": {
+    "/Part 1$|/Part 2_1$": {
+      "color": "#9a780c",
+      "roughness": 0.45
+    },
+    "/Part 3$": {
+      "color": "#b8930f",
+      "roughness": 0.4
+    },
+    "/Part [456]$": {
+      "color": "#d3c29a",
+      "roughness": 0.5
+    },
+    "/Part 2$": {
+      "color": "#e6e6e3",
+      "roughness": 0.4
+    },
+    "/Part 1_1$": {
+      "color": "#1c1c1e",
+      "roughness": 0.7
+    },
+    "OLED \\(Mauro\\) v5$": {
+      "color": "#07080a",
+      "roughness": 0.15
+    },
+    "OLED \\(Mauro\\) v5_1$": {
+      "color": "#07080a",
+      "roughness": 0.15
+    },
+    "OLED \\(Mauro\\) v5_5$": {
+      "color": "#1a3a6b",
+      "roughness": 0.45
+    },
+    "majigotcha_PCB": {
+      "color": "#1d4d36",
+      "roughness": 0.45
+    }
+  },
+  "screen": {
+    "part": "OLED \\(Mauro\\) v5$",
+    "size": [29.42, 14.7],
+    "offset": [0, 2]
+  },
+  "roles": [
+    ["/Part 2_1$|/Part 3$", "top"],
+    ["/Part 1$", "bottom"]
+  ],
+  "default_role": "pcb"
+}

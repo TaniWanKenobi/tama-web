@@ -58,4 +58,14 @@ export const TAMAS: TamaEntry[] = [
     screenColor: "#ffd36b",
     scale: 0.9,
   },
+  {
+    id: "majigotcha",
+    name: "MAJIGOTCHA",
+    credit: { name: "cybloxyz", url: "https://github.com/cybloxyz/majigotcha" },
+    model: "tamas/majigotcha.glb",
+    switches: ["majigotcha-sw1", "majigotcha-sw2", "majigotcha-sw3"],
+    pressDepth: 0.002,
+    screen: () => import("./tamas/majigotcha-screen"),
+    screenColor: "#e8f0ff",
+  },
 ];
