@@ -83,13 +83,7 @@ export function createScreen(): Screen {
     },
 
     draw(screenPx, now) {
-      // On this model the screen quad's texture shows upside down (checked
-      // on the page), so draw flipped to land upright.
-      const px: Pixels = {
-        width: screenPx.width,
-        height: screenPx.height,
-        set: (x, y, on) => screenPx.set(x, screenPx.height - 1 - y, on),
-      };
+      const px: Pixels = screenPx;
       if (now - lastDecay > DECAY_MS) {
         lastDecay = now;
         tame = Math.max(0, tame - 1);

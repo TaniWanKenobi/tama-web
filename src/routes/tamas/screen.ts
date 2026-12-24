@@ -71,6 +71,9 @@ export function screenTexture(screen: Screen, color = "#ffd36b", w = 128, h = 64
   texture.minFilter = LinearFilter;
   texture.generateMipmaps = false;
   texture.anisotropy = 4;
+  // The screen quads come from glTF, whose UVs start at the top left (v
+  // down), so the canvas must not be flipped the three.js way.
+  texture.flipY = false;
 
   let last = "";
   return {

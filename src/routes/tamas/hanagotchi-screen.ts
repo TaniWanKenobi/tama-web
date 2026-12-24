@@ -56,8 +56,7 @@ export function createScreen(): Screen {
       press = { i, at: now };
     },
     draw(out, now) {
-      // This model's screen quad shows the canvas upside down: draw flipped.
-      const px: Pixels = { ...out, set: (x, y, on) => out.set(x, out.height - 1 - y, on) };
+      const px: Pixels = out;
       if (forced === "dollar") {
         text(px, 49, 18, "$", 4);
         return;

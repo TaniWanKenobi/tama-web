@@ -129,14 +129,7 @@ export function createScreen(): Screen {
     },
 
     draw(screenPx, now) {
-      // The shared quad shows the canvas upside down (trimesh writes glTF
-      // UVs as 1 - v, and the CanvasTexture flips Y again), so draw it
-      // flipped here. Drop this if screen.ts / build_tama.py get fixed.
-      const px: Pixels = {
-        width: screenPx.width,
-        height: screenPx.height,
-        set: (x, y, on) => screenPx.set(x, screenPx.height - 1 - y, on),
-      };
+      const px: Pixels = screenPx;
       // updatePet(): one tick every 5 s.
       if (!lastTick) lastTick = now;
       if (now - lastTick > TICK_MS) {
