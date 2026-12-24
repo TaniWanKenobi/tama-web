@@ -58,4 +58,14 @@ export const TAMAS: TamaEntry[] = [
     screenColor: "#ffd36b",
     scale: 0.9,
   },
+  {
+    id: "ringotchi",
+    name: "Ringotchi",
+    credit: { name: "Almo-ond-tech", url: "https://github.com/Almo-ond-tech/ringotchi" },
+    model: "tamas/ringotchi.glb",
+    switches: ["ringotchi-sw1", "ringotchi-sw2", "ringotchi-sw3"],
+    pressDepth: 0.0012,
+    screen: () => import("./tamas/ringotchi-screen"),
+    screenColor: "#e6eeff",
+  },
 ];
