@@ -58,4 +58,14 @@ export const TAMAS: TamaEntry[] = [
     screenColor: "#ffd36b",
     scale: 0.9,
   },
+  {
+    id: "petpad",
+    name: "PetPad",
+    credit: { name: "Videocraft10", url: "https://github.com/Videocraft10/PetPad" },
+    model: "tamas/petpad.glb",
+    switches: ["petpad-sw1", "petpad-sw2", "petpad-sw3"],
+    pressDepth: 0.001,
+    screen: () => import("./tamas/petpad-screen"),
+    screenColor: "#ffffff",
+  },
 ];
