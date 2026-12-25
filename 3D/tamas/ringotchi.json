@@ -18,6 +18,7 @@
     "/SW2/.*_3$"
   ],
   "styles": {
+    "^silk/": {"color": "#f4f1e6", "roughness": 0.6},
     "^bottom case|top case_6$": {"color": "#4e0a05", "roughness": 0.5},
     "top case_4$": {"color": "#760f08", "roughness": 0.5},
     "top case_3$": {"color": "#e8dcae", "roughness": 0.55},
@@ -48,8 +49,13 @@
     "offset": [0, 0]
   },
   "roles": [
+    ["^silk/", "pcb"],
     ["^top/", "top"],
     ["^pcb/", "pcb"]
   ],
-  "default_role": "bottom"
+  "default_role": "bottom",
+  "silkscreen": {
+    "kicad_pcb": "https://raw.githubusercontent.com/Almo-ond-tech/ringotchi/main/hardware/ringotchi.kicad_pcb",
+    "transform": {"translate": [22.81, 10.5, 0]}
+  }
 }
