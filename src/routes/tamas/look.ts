@@ -182,11 +182,16 @@ export function screenGlass(picture: Texture, env: Texture | null) {
     color: 0x000000,
     emissive: 0xffffff,
     emissiveMap: picture,
-    emissiveIntensity: 1.6,
-    roughness: 0.08,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
+    emissiveIntensity: 1.5,
+    // An OLED is deep black behind thin glass: a faint, slightly soft
+    // reflection, not a mirror (a full clearcoat greyed the whole screen
+    // with the studio's softbox).
+    roughness: 0.4,
+    specularIntensity: 0.2,
+    clearcoat: 0.15,
+    clearcoatRoughness: 0.1,
     envMap: env,
+    envMapIntensity: 0.1,
   });
 }
 
