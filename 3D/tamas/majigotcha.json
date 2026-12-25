@@ -3,7 +3,7 @@
   "name": "MAJIGOTCHA",
   "step_url": "https://raw.githubusercontent.com/cybloxyz/majigotcha/main/cad/STEPFILES/Assembled%20MAJIGOTCHA.step",
   "tol_linear": 0.08,
-  "tol_angular": 0.4,
+  "tol_angular": 0.25,
   "drop": [
     "SKTAAAE010",
     "BOSS-EXTRUDE",

@@ -136,17 +136,30 @@ function made(source: MeshStandardMaterial, env: Texture | null) {
       // so it went black: instead the case is blended over the parts inside,
       // with a faint glow of its tint so it stays bright, and a glossy skin.
       const tint = vivid(color, 1.8, 1.0);
-      return new MeshPhysicalMaterial({
+      const clear = new MeshPhysicalMaterial({
         color: tint, emissive: tint.clone().multiplyScalar(0.12),
         transparent: true, opacity: 0.55, depthWrite: false,
         roughness: 0.2, metalness: 0, ior: 1.49, specularIntensity: 0.5,
         clearcoat: 0.6, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.6,
       });
+      // Like real acrylic: you see through it face-on, and where you look
+      // along the wall (the rims, the curved edges) the tint gets deep.
+      clear.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `{
+            float facing = abs(dot(normalize(vViewPosition), normal));
+            diffuseColor.a = mix(0.92, 0.34, smoothstep(0.05, 0.75, facing));
+          }
+          #include <opaque_fragment>`,
+        );
+      };
+      return clear;
     }
     case "polished":
       return softAo(new MeshPhysicalMaterial({
-        color: vivid(color, 1.1, 1.0), metalness: 0.85, roughness: 0.22,
-        clearcoat: 0.6, clearcoatRoughness: 0.1, envMap: env,
+        color: vivid(color, 1.1, 1.0), metalness: 0.85, roughness: 0.28,
+        clearcoat: 0.5, clearcoatRoughness: 0.16, envMap: env,
       }));
     case "pcb": // solder mask: a satin coat over a lively green
       return softAo(new MeshPhysicalMaterial({
