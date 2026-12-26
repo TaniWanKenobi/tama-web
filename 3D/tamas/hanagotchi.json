@@ -69,10 +69,11 @@
   "drop": [
     "/OLED screen/"
   ],
+  "plungers": [{"part": "/SW\\d/=>\\[0:1:1:2\\](_2/=>\\[0:1:1:2\\]_2_4|_1/=>\\[0:1:1:2\\]_1_5|/=>\\[0:1:1:2\\]_6)$", "radius": 1.25, "height": 1.29}],
   "buttons": [
-    "/SW1/",
-    "/SW2/",
-    "/SW3/"
+    "/SW1/.*/plunger$",
+    "/SW2/.*/plunger$",
+    "/SW3/.*/plunger$"
   ],
   "styles": {
     "^silk/": {

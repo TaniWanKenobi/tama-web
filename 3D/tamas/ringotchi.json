@@ -12,10 +12,11 @@
     "/BT1/",
     "/U2_1/"
   ],
+  "plungers": [{"part": "/SW4/.*_5$|/SW3/.*\\]_4$|/SW2/.*\\]_3$", "radius": 1.75, "height": 0.71}],
   "buttons": [
-    "/SW4/.*_5$",
-    "/SW3/.*_4$",
-    "/SW2/.*_3$"
+    "/SW4/.*/plunger$",
+    "/SW3/.*/plunger$",
+    "/SW2/.*/plunger$"
   ],
   "styles": {
     "^silk/": {"color": "#f4f1e6", "roughness": 0.6},

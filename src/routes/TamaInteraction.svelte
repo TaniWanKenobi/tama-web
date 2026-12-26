@@ -42,6 +42,9 @@
   const FOLLOW = 6;
   /** Shortest visible press, for quick clicks (ms). */
   const MIN_PRESS_MS = 120;
+  /** A press this close to a switch's middle (CSS px) counts as on it: only
+   *  the small plunger moves, but its housing should be clickable too. */
+  const SWITCH_REACH = 16;
 
   let {
     model,
@@ -98,7 +101,35 @@
       const i = switchNodes.indexOf(o.name);
       if (i >= 0) return { kind: "switch", i };
     }
-    return { kind: "body" };
+    const i = switchNear(hit.point, h);
+    return i >= 0 ? { kind: "switch", i } : { kind: "body" };
+  }
+
+  const middle = new Vector3();
+  const edge = new Vector3();
+  const extent = new Vector3();
+  /** The switch within SWITCH_REACH of a point on the model, or -1. Measured
+   *  in 3D from the touched surface, so the back of the case doesn't count. */
+  function switchNear(point: Vector3, h: number) {
+    const cam = camera.current;
+    let best = -1;
+    let bestDistance = Infinity;
+    switchNodes.forEach((name, i) => {
+      const node = model?.getObjectByName(name);
+      if (!node || !shown(node)) return;
+      box.setFromObject(node).getCenter(middle);
+      const length = box.getSize(extent).length();
+      // How many pixels `length` is on screen, there.
+      edge.set(0, 1, 0).applyQuaternion(cam.quaternion).multiplyScalar(length);
+      edge.add(middle).project(cam);
+      const distance = middle.distanceTo(point);
+      const px = (Math.abs(edge.y - middle.project(cam).y) * h) / 2;
+      if (distance < (SWITCH_REACH / px) * length && distance < bestDistance) {
+        best = i;
+        bestDistance = distance;
+      }
+    });
+    return best;
   }
 
   function local(e: PointerEvent | Touch) {

@@ -10,10 +10,11 @@
     "SKTAAAE010",
     "U\\.FL-R-SMT"
   ],
+  "plungers": [{"part": "LS4\\.8:\\d/SOLID:.*_(1_5|1_6|2_4)$|LS4\\.8:1/SOLID:1/SOLID:1_6$", "radius": 1.25, "height": 1.29}],
   "buttons": [
-    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:2/",
-    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:1/",
-    "/SW-TH_4P-L4\\.5-W4\\.5-P3\\.00-LS4\\.8:3/"
+    "LS4\\.8:2/SOLID:.*/plunger$",
+    "LS4\\.8:1/SOLID:.*/plunger$",
+    "LS4\\.8:3/SOLID:.*/plunger$"
   ],
   "styles": {
     "/Top Case:1$": {

@@ -8,6 +8,8 @@ No Blender needed: STEP part colours become the materials, then the config
   - restyles parts (`styles`: regex -> colour / metalness / roughness /
     alpha, where alpha < 1 means clear, tinted plastic),
   - names the buttons (`buttons`: one regex per button, in SW1..SWn order).
+    Match only what a finger moves (a cap or plunger), never the whole switch;
+    `plungers` cuts a plunger out of a switch modelled in one piece.
   - gives each part a role (`roles`: [regex, role] pairs, first match wins,
     else `default_role`), which the site uses to tie the part to the matching
     part of the tutorial model so it follows the intro animation (case lid,
@@ -166,6 +168,31 @@ for rule in cfg.get("carve", []):
         parts[k] = (p, g.submesh([np.nonzero(~inside)[0]], append=True) if (~inside).any() else None)
 parts = [(p, g) for p, g in parts if g is not None]
 
+# Optional `plungers`: [{part, radius, height}] (mm). Cuts the round plunger
+# out of the middle of each matching switch part: the triangles within
+# `radius` of its centre and at most `height` below its top. They become
+# "<part path>/plunger", for `buttons` to match, so a click moves only the
+# plunger and the switch's housing stays put (CAD often fuses the two).
+PLUNGER = "/plunger"
+for rule in cfg.get("plungers", []):
+    cut = 0
+    for k, (p, g) in enumerate(list(parts)):
+        if p.endswith(PLUNGER) or not re.search(rule["part"], p):
+            continue
+        mid, top = g.bounds.mean(0), g.bounds[1][2]
+        eps = 2e-5
+        near = np.hypot(*(g.vertices[:, :2] - mid[:2]).T) <= rule["radius"] / 1000 + eps
+        high = g.vertices[:, 2] >= top - rule["height"] / 1000 - eps
+        inside = (near & high)[g.faces].all(1)
+        if not inside.any() or inside.all():
+            raise SystemExit(f"plungers: {rule['part']} doesn't split {p}")
+        carved_rgba[p + PLUNGER] = carved_rgba[p] = carved_rgba.get(p) or rgba_of(g)
+        parts.append((p + PLUNGER, g.submesh([np.nonzero(inside)[0]], append=True)))
+        parts[k] = (p, g.submesh([np.nonzero(~inside)[0]], append=True))
+        cut += 1
+    if not cut:
+        raise SystemExit(f"plungers: nothing matches {rule['part']}")
+
 groups = {}  # key -> list of meshes; key = ("btn", i) or ("mat", style tuple)
 report = []
 for p, g in parts:
@@ -178,7 +205,7 @@ for p, g in parts:
         continue
     style = {"color": rgba, "metallic": 0.0, "roughness": 0.6}
     for r, s in styles:
-        if r.search(p):
+        if r.search(p.removesuffix(PLUNGER)):  # a plunger looks like its switch
             style.update(s)
             break
     color = style["color"]

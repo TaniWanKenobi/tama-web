@@ -11,10 +11,11 @@
     "_via_",
     "Header, Male"
   ],
+  "plungers": [{"part": "/Part 1/Part 1_13$|/Part 1_1/Part 1_12$|/Part 1_4/Part 1_9$", "radius": 3.0, "height": 4.2}],
   "buttons": [
-    "/Part 1_4/",
-    "/Part 1/",
-    "/Part 1_1/"
+    "/Part 1_4/.*/plunger$",
+    "/Part 1/.*/plunger$",
+    "/Part 1_1/.*/plunger$"
   ],
   "styles": {
     "/Part 1_6/Part 1_7": {

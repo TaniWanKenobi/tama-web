@@ -129,12 +129,12 @@
     "/BT1/"
   ],
   "buttons": [
-    "/SW1/|/cap1$",
-    "/SW2/|/cap2$",
-    "/SW3/|/cap3$",
-    "/SW4/|/cap4$",
-    "/SW5/|/cap5$",
-    "/SW6/|/cap6$"
+    "/cap1$",
+    "/cap2$",
+    "/cap3$",
+    "/cap4$",
+    "/cap5$",
+    "/cap6$"
   ],
   "styles": {
     "^silk/": {
