@@ -522,7 +522,7 @@ Now it's time to route the PCB! Hit **X** on your keyboard and click anything wi
 
 ![Routing example](https://cdn.hackclub.com/019c5460-5bb4-737a-8875-2d15ef8f3715/image.png)
 
-> **Tip:** Use a [ground plane](https://www.kicadtips.com/how-to/make-a-ground-plane) to help with routing and to reduce noise. That's what the red and blue layers are for! Press **Ctrl+Shift+Z**, choose the **GND** net and both copper layers, draw around your whole board, then press **B** to fill it. All your GND pads get connected, so you have fewer tracks to draw. Press **B** again whenever you move something.
+> **Tip:** Use a [ground plane](https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html) to help with routing and to reduce noise. That's what the red and blue layers are for! Press **Ctrl+Shift+Z**, choose the **GND** net and both copper layers, draw around your whole board, then press **B** to fill it. All your GND pads get connected, so you have fewer tracks to draw. Press **B** again whenever you move something.
 
 **Key routing shortcuts:**
 
